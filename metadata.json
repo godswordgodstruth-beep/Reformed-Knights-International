@@ -1,0 +1,6 @@
+{
+  "name": "Reformed Knights",
+  "description": "Official four-tab companion app for The Reformed Knights International featuring Home & Creed, Global Events, Chapters Directory, and Membership Hub.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
