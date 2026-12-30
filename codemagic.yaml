@@ -2,14 +2,14 @@ workflows:
   android-apk-debug:
     name: Build Reformed Knights APK
     max_build_duration: 30
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     environment:
       java: 17
     scripts:
       - name: Prepare debug signing keystore
         script: |
           if [ -f debug.keystore.base64 ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
+            (base64 -d debug.keystore.base64 > debug.keystore) || (base64 -D -i debug.keystore.base64 -o debug.keystore)
           elif [ ! -f debug.keystore ]; then
             keytool -genkeypair -v \
               -keystore debug.keystore \
