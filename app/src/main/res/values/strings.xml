@@ -1,51 +1,58 @@
 <resources>
     <string name="app_name">Reformed Knights</string>
     <string name="org_full_name">The Reformed Knights International</string>
-    <string name="org_motto">Honor · Service · Unity</string>
+    <string name="org_motto">Bringing the Light of Christ in the midst of darkness.</string>
+    <string name="contact_email">Reformedknightsnational@gmail.com</string>
+    <string name="contact_phone_display">423-380-8353</string>
     <string name="official_website_url">https://sites.google.com/view/reformedknightsofficial</string>
     <string name="official_website_display">sites.google.com/view/reformedknightsofficial</string>
+
+    <!-- Navigation Tabs -->
     <string name="tab_home">Home</string>
-    <string name="tab_events">Events</string>
-    <string name="tab_chapters">Chapters</string>
-    <string name="tab_order">Order</string>
+    <string name="tab_articles">Articles</string>
+    <string name="tab_directory">Directory</string>
+    <string name="tab_account">Account</string>
 
     <!-- Accessibility Content Descriptions -->
-    <string name="cd_org_crest">The Reformed Knights International heraldic crest</string>
-    <string name="cd_hero_banner">Grand neoclassical fellowship hall at golden hour</string>
-    <string name="cd_events_banner">Candlelit international fellowship banquet hall</string>
-    <string name="cd_chapters_banner">Antique brass armillary sphere and celestial globe</string>
-    <string name="cd_order_banner">Leather-bound chronicle book, brass wax seal, and fountain pen</string>
-    <string name="cd_next_principle">Show next chivalric principle</string>
-    <string name="cd_bookmark_principle">Toggle bookmark on principle</string>
+    <string name="cd_org_crest">Reformed Knights heraldic crest</string>
+    <string name="cd_hero_banner">Fellowship hall at golden hour</string>
+    <string name="cd_articles_banner">Open chronicle book with brass seal and fountain pen</string>
+    <string name="cd_directory_banner">Antique brass globe representing our member network</string>
+    <string name="cd_account_banner">Warm fellowship gathering hall</string>
     <string name="cd_share">Share</string>
     <string name="cd_close">Close</string>
-    <string name="cd_search_chapters">Search chapters</string>
+    <string name="cd_back">Go back</string>
+    <string name="cd_search">Search</string>
     <string name="cd_clear_search">Clear search</string>
-    <string name="cd_follow_chapter">Follow chapter</string>
-    <string name="cd_rsvp_event">Toggle RSVP for event</string>
 
     <!-- Actions & Labels -->
-    <string name="action_join_order">Join the Order</string>
-    <string name="action_explore_events">Upcoming Events</string>
+    <string name="action_sign_in_google">Sign in with Google</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_contact_email">Email Us</string>
+    <string name="action_contact_text">Text Us</string>
     <string name="action_visit_website">Official Website</string>
     <string name="action_open_site">Open Site</string>
-    <string name="action_rsvp">RSVP</string>
-    <string name="action_going">Going</string>
-    <string name="action_follow">Follow</string>
-    <string name="action_following">Following</string>
-    <string name="action_read_more">Read Dispatch</string>
-    <string name="action_share_details">Share Details</string>
-    <string name="action_contact_chapter">Email Chapter</string>
-    <string name="action_submit_inquiry">Submit Inquiry</string>
-    <string name="action_update_inquiry">Update Pledge</string>
-    <string name="action_pledge_virtue">Commit to Virtue</string>
-    <string name="action_virtue_pledged">Pledged</string>
+    <string name="action_who_we_are">Who We Are</string>
+    <string name="action_write_article">Write Article</string>
+    <string name="action_publish">Publish</string>
+    <string name="action_save">Save</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_report">Report</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_add_profile">Add My Profile</string>
+    <string name="action_edit_profile">Edit My Profile</string>
+    <string name="action_read_all">View All</string>
 
-    <!-- Feedback & Empty States -->
-    <string name="empty_events_title">No matching gatherings</string>
-    <string name="empty_events_subtitle">Adjust your category filter or view all upcoming Order events.</string>
-    <string name="empty_chapters_title">No chapters found</string>
-    <string name="empty_chapters_subtitle">Try clearing your search term or selecting All regions.</string>
-    <string name="inquiry_saved_note">Saved locally on this device as your personal membership inquiry card.</string>
-    <string name="share_app_text">Discover The Reformed Knights International — Honor · Service · Unity.\nhttps://sites.google.com/view/reformedknightsofficial</string>
+    <!-- Empty & Helper States -->
+    <string name="empty_articles_title">No articles yet</string>
+    <string name="empty_articles_subtitle">Be the first member to share an announcement, reflection, or community update.</string>
+    <string name="empty_articles_filter_title">No matching articles</string>
+    <string name="empty_articles_filter_subtitle">Try clearing your search or picking another category.</string>
+    <string name="empty_directory_title">Directory is ready</string>
+    <string name="empty_directory_subtitle">Add your profile so fellow members can recognize and connect with you.</string>
+    <string name="empty_directory_search_title">No members found</string>
+    <string name="empty_directory_search_subtitle">Try clearing your search term to see all listed members.</string>
+    <string name="auth_subtitle">Member fellowship, live community articles, and direct contact with leadership.</string>
+    <string name="share_app_text">Reformed Knights — Bringing the Light of Christ in the midst of darkness.\nhttps://sites.google.com/view/reformedknightsofficial</string>
 </resources>

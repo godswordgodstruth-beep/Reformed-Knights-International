@@ -1,0 +1,168 @@
+{
+  "entities": {
+    "MemberPrivateProfile": {
+      "title": "Member Private Profile",
+      "description": "Private account record owned exclusively by the signed-in member.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Member display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Private email address visible only to the account owner."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account profile was last updated."
+        }
+      },
+      "required": ["userId", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "DirectoryEntry": {
+      "title": "Member Directory Entry",
+      "description": "Opt-in public-to-members directory profile for fellowship connection.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the member who owns this entry."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Name shown in the member directory."
+        },
+        "role": {
+          "type": "string",
+          "description": "Optional role or service title."
+        },
+        "location": {
+          "type": "string",
+          "description": "Optional city or state."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Optional short introduction."
+        },
+        "contactNote": {
+          "type": "string",
+          "description": "Optional member-chosen note for how fellow members can reach them."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["members", "hidden"],
+          "description": "Whether the member is listed to other signed-in members."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": ["userId", "displayName", "visibility", "createdAt", "updatedAt"]
+    },
+    "MemberArticle": {
+      "title": "Member Article",
+      "description": "Live community article written and published by a signed-in member.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the article author."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Display name shown alongside the article."
+        },
+        "title": {
+          "type": "string",
+          "description": "Article headline."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Announcement", "Reflection", "Community", "Service", "Event Note"],
+          "description": "Article topic category."
+        },
+        "body": {
+          "type": "string",
+          "description": "Full article text."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published"],
+          "description": "Publication status queried by the member feed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when published."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last edited."
+        }
+      },
+      "required": ["authorId", "authorName", "title", "category", "body", "status", "createdAt", "updatedAt"]
+    },
+    "ArticleReport": {
+      "title": "Article Report",
+      "description": "Safety report submitted by a signed-in member for moderation review.",
+      "type": "object",
+      "properties": {
+        "reporterId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the reporter."
+        },
+        "articleId": {
+          "type": "string",
+          "description": "Document ID of the reported article."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Brief description of why the article was reported."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when reported."
+        }
+      },
+      "required": ["reporterId", "articleId", "reason", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/MemberPrivateProfile" },
+      "description": "Owner-only private account data."
+    },
+    "/directory/{memberId}": {
+      "schema": { "$ref": "#/entities/DirectoryEntry" },
+      "description": "Opt-in shared member directory profiles."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/MemberArticle" },
+      "description": "Live member-written articles visible to signed-in members."
+    },
+    "/article_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ArticleReport" },
+      "description": "Moderation reports submitted against articles; readable only by verified admin."
+    }
+  }
+}

@@ -1,0 +1,207 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------
+    // Helper Functions
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') == 'godswordgodstruth@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidPrivateProfile(data) {
+      return data.keys().hasAll(['userId', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDirectoryEntry(data) {
+      return data.keys().hasAll(['userId', 'displayName', 'visibility', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId',
+          'displayName',
+          'role',
+          'location',
+          'bio',
+          'contactNote',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && isValidOptionalString(data, 'role', 60)
+        && isValidOptionalString(data, 'location', 80)
+        && isValidOptionalString(data, 'bio', 400)
+        && isValidOptionalString(data, 'contactNote', 120)
+        && data.visibility in ['members', 'hidden']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll(['authorId', 'authorName', 'title', 'category', 'body', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'authorId',
+          'authorName',
+          'title',
+          'category',
+          'body',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.authorId is string && data.authorId.size() > 0 && data.authorId.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.category in ['Announcement', 'Reflection', 'Community', 'Service', 'Event Note']
+        && data.body is string && data.body.size() >= 10 && data.body.size() <= 5000
+        && data.status == 'published'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['reporterId', 'articleId', 'reason', 'createdAt'])
+        && data.keys().hasOnly(['reporterId', 'articleId', 'reason', 'createdAt'])
+        && data.reporterId is string && data.reporterId.size() > 0 && data.reporterId.size() <= 128
+        && data.articleId is string && isValidId(data.articleId)
+        && data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Private User Account Profiles (Owner-Only PII)
+    // ---------------------------------------------------------
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidPrivateProfile(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt <= request.time;
+      allow update: if isOwner(userId)
+        && isValidPrivateProfile(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt <= request.time
+        && request.resource.data.diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if isOwner(userId);
+    }
+
+    // ---------------------------------------------------------
+    // Shared Member Directory (Opt-In)
+    // ---------------------------------------------------------
+    match /directory/{memberId} {
+      allow get: if isSignedIn()
+        && (existing().visibility == 'members' || existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().visibility == 'members' || isAdmin());
+      allow create: if isOwner(memberId)
+        && isValidId(memberId)
+        && isValidDirectoryEntry(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt <= request.time;
+      allow update: if isSignedIn()
+        && (isOwner(memberId) || isAdmin())
+        && isValidDirectoryEntry(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt <= request.time
+        && request.resource.data.diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'role',
+          'location',
+          'bio',
+          'contactNote',
+          'visibility',
+          'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && (isOwner(memberId) || isAdmin());
+    }
+
+    // ---------------------------------------------------------
+    // Live Member-Written Articles
+    // ---------------------------------------------------------
+    match /articles/{articleId} {
+      allow get: if isSignedIn()
+        && (existing().status == 'published' || existing().authorId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && existing().status == 'published';
+      allow create: if isSignedIn()
+        && isValidId(articleId)
+        && isValidArticle(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().status == 'published'
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt <= request.time;
+      allow update: if isSignedIn()
+        && (existing().authorId == request.auth.uid || isAdmin())
+        && isValidArticle(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt <= request.time
+        && request.resource.data.diff(existing()).affectedKeys().hasOnly([
+          'authorName',
+          'title',
+          'category',
+          'body',
+          'status',
+          'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    // ---------------------------------------------------------
+    // Article Safety Reports (UGC Moderation)
+    // ---------------------------------------------------------
+    match /article_reports/{reportId} {
+      allow get, list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(reportId)
+        && isValidReport(incoming())
+        && incoming().reporterId == request.auth.uid
+        && incoming().createdAt <= request.time
+        && exists(/databases/$(database)/documents/articles/$(incoming().articleId));
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Default Deny All Other Paths
+    // ---------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
