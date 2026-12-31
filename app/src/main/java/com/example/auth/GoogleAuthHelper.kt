@@ -116,8 +116,17 @@ suspend fun signInWithGoogleInteractive(
             SignInResult.Error("Unexpected credential type returned by Google.")
         }
     } catch (e: GetCredentialCancellationException) {
-        Log.w("Auth", "User cancelled Google Sign-In", e)
-        SignInResult.Cancelled
+        val msg = e.message.orEmpty()
+        Log.w("Auth", "Google Sign-In cancelled or rejected: $msg", e)
+        if (msg.contains("developer console", ignoreCase = true) ||
+            msg.contains("28444") ||
+            msg.contains("reauth", ignoreCase = true) ||
+            msg.contains("not set up", ignoreCase = true)
+        ) {
+            SignInResult.Error("Google Sign-In setup mismatch (SHA-1). Please check Firebase Android app fingerprint.")
+        } else {
+            SignInResult.Cancelled
+        }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
