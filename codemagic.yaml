@@ -5,11 +5,28 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       java: 17
+      groups:
+        - firebase
     scripts:
+      - name: Prepare Firebase config
+        script: |
+          if [ ! -f app/google-services.json ] && [ -n "${GOOGLE_SERVICES_JSON:-}" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            echo "Wrote app/google-services.json from GOOGLE_SERVICES_JSON."
+          fi
+          if [ ! -f app/google-services.json ]; then
+            echo "ERROR: app/google-services.json is missing."
+            echo "Add GOOGLE_SERVICES_JSON in Codemagic Environment Variables (or upload app/google-services.json to your GitHub repo's app/ folder)."
+            exit 1
+          fi
       - name: Prepare debug signing keystore
         script: |
           if [ -f debug.keystore.base64 ]; then
             (base64 -d debug.keystore.base64 > debug.keystore) || (base64 -D -i debug.keystore.base64 -o debug.keystore)
+          elif [ -n "${DEBUG_KEYSTORE_BASE64:-}" ]; then
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '[:space:]' > /tmp/debug.keystore.b64
+            (base64 -d /tmp/debug.keystore.b64 > debug.keystore) || (base64 -D -i /tmp/debug.keystore.b64 -o debug.keystore)
+            rm -f /tmp/debug.keystore.b64
           elif [ ! -f debug.keystore ]; then
             keytool -genkeypair -v \
               -keystore debug.keystore \
