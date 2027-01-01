@@ -11,7 +11,7 @@
     <string name="tab_home">Home</string>
     <string name="tab_articles">Articles</string>
     <string name="tab_directory">Directory</string>
-    <string name="tab_account">Account</string>
+    <string name="tab_account">Info</string>
 
     <!-- Accessibility Content Descriptions -->
     <string name="cd_org_crest">Reformed Knights heraldic crest</string>

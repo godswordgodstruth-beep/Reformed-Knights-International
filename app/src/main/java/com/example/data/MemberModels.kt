@@ -11,7 +11,7 @@ enum class AppTab(val label: String) {
     HOME("Home"),
     ARTICLES("Articles"),
     DIRECTORY("Directory"),
-    ORDER("Account"),
+    ORDER("Info"),
 }
 
 sealed interface UiState<out T> {
@@ -177,17 +177,17 @@ object OrgContent {
         FaqItem(
             id = "faq_first_step",
             question = "How do I get started or get involved?",
-            answer = "Sign in to explore member articles and the directory, or tap Contact Us to email or text us directly. Bring your questions — we welcome honest conversation.",
+            answer = "Explore the app anytime — no account or sign-in needed. Tap Email Us or Text Us to reach leadership directly and bring your questions.",
         ),
         FaqItem(
             id = "faq_articles",
-            question = "Who can write articles in this app?",
-            answer = "Any signed-in member can write and publish announcements, reflections, service notes, or community updates so everyone in the app can read them right away.",
+            question = "How do I write and share an article?",
+            answer = "Open the Articles tab, write your article right in the app, and tap Send Article by Email (or copy and text it). Leadership will review and post it for everyone.",
         ),
         FaqItem(
             id = "faq_privacy",
-            question = "Is my email or phone shared automatically?",
-            answer = "No. Your account email stays private. You choose if and when to appear in the Member Directory and what optional contact note you want fellow members to see.",
+            question = "Do I need to create an account or share private info?",
+            answer = "No. You never have to sign in or create an account to use this app. Only the details you choose to email or text are shared with leadership.",
         ),
     )
 

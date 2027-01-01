@@ -23,6 +23,37 @@ object IntentActions {
         }
     }
 
+    fun submitArticleByEmail(
+        context: Context,
+        authorName: String = "",
+        title: String = "",
+        category: String = "",
+        body: String = "",
+        onError: (String) -> Unit,
+    ) {
+        val cleanTitle = title.trim().ifBlank { "Member Article Submission" }
+        val cleanAuthor = authorName.trim().ifBlank { "(Your name)" }
+        val cleanCategory = category.trim().ifBlank { "Community" }
+        val cleanBody = body.trim().ifBlank { "(Write your article here)" }
+        val emailBody = buildString {
+            appendLine("Author: $cleanAuthor")
+            appendLine("Title: $cleanTitle")
+            appendLine("Category: $cleanCategory")
+            appendLine()
+            append(cleanBody)
+        }
+        val intent = Intent(Intent.ACTION_SENDTO).apply {
+            data = Uri.parse("mailto:${OrgContent.CONTACT_EMAIL}")
+            putExtra(Intent.EXTRA_SUBJECT, "Article: $cleanTitle")
+            putExtra(Intent.EXTRA_TEXT, emailBody)
+        }
+        try {
+            context.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            onError("No email app found. Copy your article and send it to ${OrgContent.CONTACT_EMAIL}")
+        }
+    }
+
     fun textLeadership(
         context: Context,
         onError: (String) -> Unit,
