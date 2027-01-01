@@ -223,6 +223,38 @@ class MemberRepository(
         }
     }
 
+    fun observeReports(): Flow<List<ArticleReport>> {
+        val path = "article_reports"
+        return reportsRef
+            .limit(100)
+            .snapshots()
+            .map { snapshot ->
+                snapshot.documents.mapNotNull { doc ->
+                    doc.toObject(ArticleReport::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                }.sortedByDescending { it.createdAt?.toDate()?.time ?: Long.MAX_VALUE }
+            }
+            .catch { error ->
+                if (error !is CancellationException) {
+                    handleFirestoreError(error, OperationType.LIST, path)
+                }
+                throw error
+            }
+    }
+
+    suspend fun deleteReport(reportId: String): Result<Unit> {
+        val path = "article_reports/$reportId"
+        return try {
+            requireUserId()
+            reportsRef.document(reportId).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
+
     // ---------------------------------------------------------
     // Shared Member Directory (/directory/{memberId})
     // ---------------------------------------------------------

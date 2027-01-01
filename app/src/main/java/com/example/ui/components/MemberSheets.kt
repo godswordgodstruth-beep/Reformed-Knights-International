@@ -283,18 +283,21 @@ fun ArticleComposerSheet(
     existing: MemberArticle?,
     defaultAuthorName: String,
     isSaving: Boolean,
+    initialTitle: String = "",
+    initialCategory: ArticleCategory = ArticleCategory.COMMUNITY,
+    initialBody: String = "",
     onDismiss: () -> Unit,
     onSave: (title: String, category: ArticleCategory, body: String, authorName: String) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var title by remember(existing) { mutableStateOf(existing?.title ?: "") }
+    var title by remember(existing, initialTitle) { mutableStateOf(existing?.title ?: initialTitle) }
     var authorName by remember(existing, defaultAuthorName) {
         mutableStateOf(existing?.authorName?.ifBlank { defaultAuthorName } ?: defaultAuthorName)
     }
-    var category by remember(existing) {
-        mutableStateOf(existing?.let { ArticleCategory.fromLabel(it.category) } ?: ArticleCategory.COMMUNITY)
+    var category by remember(existing, initialCategory) {
+        mutableStateOf(existing?.let { ArticleCategory.fromLabel(it.category) } ?: initialCategory)
     }
-    var body by remember(existing) { mutableStateOf(existing?.body ?: "") }
+    var body by remember(existing, initialBody) { mutableStateOf(existing?.body ?: initialBody) }
 
     val titleError = title.trim().isNotEmpty() && title.trim().length !in 3..120
     val bodyError = body.trim().isNotEmpty() && body.trim().length !in 10..5000

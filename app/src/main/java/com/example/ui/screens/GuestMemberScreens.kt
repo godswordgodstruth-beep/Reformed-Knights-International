@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.Article
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Create
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -514,7 +515,7 @@ fun GuestArticlesScreen(
                         ) {
                             Icon(Icons.Rounded.Email, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Email Article to Post")
+                            Text("Send to Admin for Review")
                         }
 
                         Row(
@@ -764,6 +765,7 @@ fun GuestAccountScreen(
     themeMode: ThemeMode,
     onSelectTheme: (ThemeMode) -> Unit,
     onOpenWhoWeAre: () -> Unit,
+    onOpenAdminPortal: () -> Unit,
     onMessage: (String) -> Unit,
     contentPadding: PaddingValues,
 ) {
@@ -924,6 +926,24 @@ fun GuestAccountScreen(
                                 Text("Share This App", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                 Text("Invite someone to visit our site", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .clickable(onClick = onOpenAdminPortal)
+                                .padding(horizontal = 18.dp, vertical = 14.dp)
+                                .testTag("open_admin_portal_row"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(Icons.Rounded.AdminPanelSettings, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Admin Portal", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text("Sign in to publish and review guest articles", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
