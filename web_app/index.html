@@ -205,6 +205,12 @@
       showAdmin: false,
       lastTypingPing: 0,
       chatTimer: null,
+      articleTimer: null,
+      alertsEnabled: localStorage.getItem("rk_alerts_enabled") === "true",
+      lastSeenChatId: localStorage.getItem("rk_last_chat_id") || "",
+      lastSeenArticleId: localStorage.getItem("rk_last_article_id") || "",
+      swReg: null,
+      unreadCount: 0,
     };
     localStorage.setItem("rk_tag", state.tag);
 
@@ -373,15 +379,160 @@
       return ok === true;
     }
 
+    function notificationsSupported() {
+      return typeof window !== "undefined" && "Notification" in window;
+    }
+
+    function alertsActive() {
+      return state.alertsEnabled && notificationsSupported() && Notification.permission === "granted";
+    }
+
+    function alertsStatusText() {
+      if (!notificationsSupported()) {
+        return "This browser doesn't support web alerts. On iPhone, tap Share → Add to Home Screen (iOS 16.4+) and open the app from there.";
+      }
+      if (Notification.permission === "denied") {
+        return "Notifications are blocked in your browser settings. Enable them in your site/app settings to receive alerts.";
+      }
+      if (alertsActive()) {
+        return "Alerts are ON. You'll be notified about new articles and (when Chat is unlocked) new messages while this app is open or in the background.";
+      }
+      return "Turn on alerts for new articles and unlocked chat messages. On iPhone, add this site to your Home Screen first (Share → Add to Home Screen).";
+    }
+
+    async function showWebNotification(title, body, tab, tag) {
+      if (!alertsActive()) return;
+      if (document.hidden) {
+        state.unreadCount += 1;
+        document.title = "(" + state.unreadCount + ") Reformed Knights";
+      }
+      const options = { body: body, tag: tag || "rk-update", data: { tab: tab || "home" } };
+      try {
+        if (state.swReg && state.swReg.showNotification) {
+          await state.swReg.showNotification(title, options);
+          return;
+        }
+      } catch (_) {}
+      try {
+        const n = new Notification(title, { body: body, tag: options.tag });
+        n.onclick = () => {
+          window.focus();
+          if (tab) setTab(tab);
+          n.close();
+        };
+      } catch (_) {}
+    }
+
+    async function toggleAlerts() {
+      if (state.alertsEnabled && notificationsSupported() && Notification.permission === "granted") {
+        state.alertsEnabled = false;
+        localStorage.setItem("rk_alerts_enabled", "false");
+        stopArticlePolling();
+        if (state.tab !== "chat") clearInterval(state.chatTimer);
+        toast("Alerts turned off.");
+        render();
+        return;
+      }
+      if (!notificationsSupported()) {
+        toast("On iPhone, tap Share → Add to Home Screen first (iOS 16.4+).");
+        return;
+      }
+      if (Notification.permission === "denied") {
+        toast("Notifications are blocked in your browser settings.");
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm === "granted") {
+          state.alertsEnabled = true;
+          localStorage.setItem("rk_alerts_enabled", "true");
+          startArticlePolling();
+          if (canAccessChat()) startChatPolling();
+          toast("Alerts enabled!");
+          showWebNotification("Reformed Knights Alerts On", "You'll be notified about new articles and unlocked chat messages.", "home", "rk-welcome");
+        } else {
+          state.alertsEnabled = false;
+          localStorage.setItem("rk_alerts_enabled", "false");
+          toast("Permission not granted.");
+        }
+      } catch (e) {
+        toast(e.message || "Could not enable alerts.");
+      }
+      render();
+    }
+
+    async function checkNewArticles() {
+      if (!isConfigured() || !alertsActive()) return;
+      try {
+        const rows = await api("/rest/v1/articles?select=id,title,author_name&status=eq.published&order=created_at.desc&limit=1");
+        const latest = rows && rows[0];
+        if (!latest || !latest.id) return;
+        if (!state.lastSeenArticleId) {
+          state.lastSeenArticleId = latest.id;
+          localStorage.setItem("rk_last_article_id", latest.id);
+          return;
+        }
+        if (latest.id !== state.lastSeenArticleId) {
+          state.lastSeenArticleId = latest.id;
+          localStorage.setItem("rk_last_article_id", latest.id);
+          showWebNotification("New Article: " + latest.title, "By " + latest.author_name, "articles", "rk-article-" + latest.id);
+        }
+      } catch (_) {}
+    }
+
+    function startArticlePolling() {
+      clearInterval(state.articleTimer);
+      if (!alertsActive()) return;
+      checkNewArticles();
+      state.articleTimer = setInterval(checkNewArticles, 60000);
+    }
+
+    function stopArticlePolling() {
+      clearInterval(state.articleTimer);
+      state.articleTimer = null;
+    }
+
     async function loadChat() {
       if (!isConfigured() || !canAccessChat()) return;
       try {
-        state.chatMessages = await api("/rest/v1/chat_messages?select=id,sender_name,sender_tag,body,is_admin,created_at&order=created_at.asc&limit=120");
-        const cutoff = new Date(Date.now() - 8000).toISOString();
-        const t = await api("/rest/v1/chat_typing?select=sender_tag,sender_name&updated_at=gte." + encodeURIComponent(cutoff) + "&sender_tag=neq." + encodeURIComponent(state.tag));
-        state.typers = (t || []).filter(x => !state.blocked.has(x.sender_tag));
-        if (state.tab === "chat" && document.activeElement?.id !== "chat-input") render();
-        else updateTypingLine();
+        const prevMessages = state.chatMessages;
+        const nextMessages = await api("/rest/v1/chat_messages?select=id,sender_name,sender_tag,body,is_admin,created_at&order=created_at.asc&limit=120");
+        state.chatMessages = nextMessages || [];
+
+        const visible = state.chatMessages.filter(m => !state.blocked.has(m.sender_tag));
+        const newest = visible[visible.length - 1];
+        if (newest && newest.id) {
+          if (!state.lastSeenChatId) {
+            state.lastSeenChatId = newest.id;
+            localStorage.setItem("rk_last_chat_id", newest.id);
+          } else if (newest.id !== state.lastSeenChatId) {
+            const lastIdx = visible.findIndex(m => m.id === state.lastSeenChatId);
+            const fresh = (lastIdx >= 0 ? visible.slice(lastIdx + 1) : [newest])
+              .filter(m => m.sender_tag !== state.tag && !state.blocked.has(m.sender_tag));
+            state.lastSeenChatId = newest.id;
+            localStorage.setItem("rk_last_chat_id", newest.id);
+            if (fresh.length && alertsActive() && (document.hidden || state.tab !== "chat")) {
+              const latestFresh = fresh[fresh.length - 1];
+              const preview = latestFresh.body.length > 100 ? latestFresh.body.slice(0, 100) + "…" : latestFresh.body;
+              showWebNotification(
+                latestFresh.sender_name + (fresh.length > 1 ? " (+" + (fresh.length - 1) + " new)" : ""),
+                preview,
+                "chat",
+                "rk-chat-" + latestFresh.id
+              );
+            }
+          }
+        }
+
+        if (state.tab === "chat") {
+          const cutoff = new Date(Date.now() - 8000).toISOString();
+          const t = await api("/rest/v1/chat_typing?select=sender_tag,sender_name&updated_at=gte." + encodeURIComponent(cutoff) + "&sender_tag=neq." + encodeURIComponent(state.tag));
+          state.typers = (t || []).filter(x => !state.blocked.has(x.sender_tag));
+          if (document.activeElement?.id !== "chat-input") render();
+          else updateTypingLine();
+        } else if (prevMessages.length === 0 && state.chatMessages.length > 0) {
+          // background check complete
+        }
       } catch (_) {}
     }
 
@@ -406,7 +557,7 @@
       state.tab = tab;
       state.showAdmin = false;
       state.readingArticle = null;
-      clearInterval(state.chatTimer);
+      if (!(alertsActive() && canAccessChat())) clearInterval(state.chatTimer);
       document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       render();
       if (tab === "articles") loadArticles();
@@ -654,6 +805,11 @@
                 }
               },
             }),
+            el("button", {
+              class: "btn btn-outline btn-sm",
+              text: alertsActive() ? "Alerts On" : "Alerts",
+              onclick: toggleAlerts,
+            }),
             !state.adminSession?.isAdmin ? el("button", {
               class: "btn btn-outline btn-sm",
               text: "Lock",
@@ -662,6 +818,8 @@
                 state.chatUnlocked = false;
                 state.chatMessages = [];
                 state.typers = [];
+                state.lastSeenChatId = "";
+                localStorage.removeItem("rk_last_chat_id");
                 sessionStorage.removeItem("rk_chat_code");
                 render();
               },
@@ -975,6 +1133,17 @@
         el("div", { class: "divider" }),
         el("button", { class: "btn btn-gold", text: "Open Admin Portal", onclick: () => { state.showAdmin = true; render(); } }),
       ]));
+      root.appendChild(el("div", { class: "card card-gold" }, [
+        el("div", { class: "row between" }, [
+          el("h3", { text: "Notifications" }),
+          el("button", {
+            class: alertsActive() ? "btn btn-outline btn-sm" : "btn btn-sm",
+            text: alertsActive() ? "Alerts On" : "Enable Alerts",
+            onclick: toggleAlerts,
+          }),
+        ]),
+        el("p", { class: "muted", text: alertsStatusText() }),
+      ]));
       const faqs = [
         ["What is Reformed Knights about?", "A Christian community carrying the truth and love of Christ into everyday life — serving families and choosing reform over revenge."],
         ["Do I need an account?", "Guests can read articles and submit drafts without signing in. Member Chat requires the current access code from leadership."],
@@ -1000,6 +1169,23 @@
     document.querySelectorAll("nav.tabs button").forEach(btn => {
       btn.addEventListener("click", () => setTab(btn.dataset.tab));
     });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && state.unreadCount > 0) {
+        state.unreadCount = 0;
+        document.title = "Reformed Knights";
+      }
+    });
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").then(reg => {
+        state.swReg = reg;
+      }).catch(() => {});
+      navigator.serviceWorker.addEventListener("message", ev => {
+        if (ev.data && ev.data.type === "open-tab" && ev.data.tab) {
+          setTab(ev.data.tab);
+        }
+      });
+    }
+    if (alertsActive()) startArticlePolling();
     render();
   </script>
 </body>
