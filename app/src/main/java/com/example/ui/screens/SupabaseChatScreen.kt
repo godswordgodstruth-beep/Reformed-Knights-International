@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.rounded.AddLink
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Refresh
@@ -72,6 +73,8 @@ import com.example.data.OrderPreferences
 import com.example.data.SupabaseRepository
 import com.example.data.TypingEntry
 import com.example.notifications.CommunityNotificationHelper
+import com.example.ui.components.AttachMediaDialog
+import com.example.ui.components.RichMediaPreviewList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -126,6 +129,7 @@ fun SupabaseChatScreen(
     var lastSentMs by remember { mutableLongStateOf(0L) }
     var lastTypingPingMs by remember { mutableLongStateOf(0L) }
     var reportingMessage by remember { mutableStateOf<ChatMessage?>(null) }
+    var showAttachDialog by remember { mutableStateOf(false) }
 
     val visibleMessages = remember(messages, blockedTags) {
         messages.filter { msg -> msg.senderTag.isBlank() || msg.senderTag !in blockedTags }
@@ -408,6 +412,7 @@ fun SupabaseChatScreen(
                                         message = msg,
                                         isMine = msg.senderTag.isNotBlank() && msg.senderTag == senderTag,
                                         canAdminDelete = isAdmin,
+                                        onError = onMessage,
                                         onReport = { reportingMessage = msg },
                                         onBlock = {
                                             if (msg.senderTag.isNotBlank()) {
@@ -494,10 +499,20 @@ fun SupabaseChatScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
+                            IconButton(
+                                onClick = { showAttachDialog = true },
+                                modifier = Modifier.testTag("chat_attach_media_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AddLink,
+                                    contentDescription = "Add link, video, or GIF",
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                )
+                            }
                             OutlinedTextField(
                                 value = draft,
                                 onValueChange = { updated ->
@@ -618,6 +633,21 @@ fun SupabaseChatScreen(
         )
     }
 
+    if (showAttachDialog) {
+        AttachMediaDialog(
+            onDismiss = { showAttachDialog = false },
+            onInsert = { url ->
+                val appended = if (draft.isBlank()) url else "${draft.trimEnd()}\n$url"
+                if (appended.length <= 500) {
+                    draft = appended
+                } else {
+                    onMessage("Message is too long to add another link (max 500 characters).")
+                }
+                showAttachDialog = false
+            },
+        )
+    }
+
     reportingMessage?.let { target ->
         ReportReasonDialog(
             title = "Report Message",
@@ -648,6 +678,7 @@ private fun ChatBubbleRow(
     message: ChatMessage,
     isMine: Boolean,
     canAdminDelete: Boolean,
+    onError: (String) -> Unit,
     onReport: () -> Unit,
     onBlock: () -> Unit,
     onDelete: () -> Unit,
@@ -756,6 +787,11 @@ private fun ChatBubbleRow(
                     style = MaterialTheme.typography.bodyMedium,
                     color = fgColor,
                     modifier = Modifier.padding(end = 8.dp),
+                )
+                RichMediaPreviewList(
+                    text = message.body,
+                    onError = onError,
+                    modifier = Modifier.padding(top = 8.dp, end = 8.dp),
                 )
             }
         }

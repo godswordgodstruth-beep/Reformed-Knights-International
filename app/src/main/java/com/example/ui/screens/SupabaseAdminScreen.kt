@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AddLink
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Visibility
@@ -72,7 +73,9 @@ import com.example.data.ContentReport
 import com.example.data.OrgContent
 import com.example.data.SupabaseArticle
 import com.example.data.SupabaseRepository
+import com.example.ui.components.AttachMediaDialog
 import com.example.ui.components.OrderCrestBadge
+import com.example.ui.components.RichMediaPreviewList
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -447,6 +450,7 @@ private fun AdminDashboardBody(
                 AdminArticleCard(
                     article = article,
                     isPending = true,
+                    onError = onMessage,
                     onApprove = {
                         scope.launch {
                             repository.approveArticleAdmin(article.id)
@@ -491,6 +495,7 @@ private fun AdminDashboardBody(
                 AdminArticleCard(
                     article = article,
                     isPending = false,
+                    onError = onMessage,
                     onApprove = null,
                     onEdit = { editingArticle = article },
                     onDelete = { deleteTarget = article },
@@ -610,6 +615,7 @@ private fun AdminDashboardBody(
         }
         var body by remember(current) { mutableStateOf(current?.body.orEmpty()) }
         var isSaving by remember { mutableStateOf(false) }
+        var showAttachDialog by remember { mutableStateOf(false) }
 
         ModalBottomSheet(
             onDismissRequest = {
@@ -668,9 +674,19 @@ private fun AdminDashboardBody(
                     label = { Text("Article text") },
                     minLines = 6,
                     maxLines = 14,
-                    supportingText = { Text("${body.trim().length}/5000") },
+                    supportingText = { Text("${body.trim().length}/5000 — paste links, videos, or GIFs too") },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedButton(
+                    onClick = { showAttachDialog = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                ) {
+                    Icon(Icons.Rounded.AddLink, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Add Link, Video, or GIF")
+                }
                 Button(
                     onClick = {
                         scope.launch {
@@ -710,6 +726,21 @@ private fun AdminDashboardBody(
                 }
             }
         }
+
+        if (showAttachDialog) {
+            AttachMediaDialog(
+                onDismiss = { showAttachDialog = false },
+                onInsert = { url ->
+                    val appended = if (body.isBlank()) url else "${body.trimEnd()}\n\n$url"
+                    if (appended.length <= 5000) {
+                        body = appended
+                    } else {
+                        onMessage("Article text is too long to add another link.")
+                    }
+                    showAttachDialog = false
+                },
+            )
+        }
     }
 
     deleteTarget?.let { target ->
@@ -745,6 +776,7 @@ private fun AdminDashboardBody(
 private fun AdminArticleCard(
     article: SupabaseArticle,
     isPending: Boolean,
+    onError: (String) -> Unit,
     onApprove: (() -> Unit)?,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -794,6 +826,10 @@ private fun AdminArticleCard(
                 text = article.excerpt,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            RichMediaPreviewList(
+                text = article.body,
+                onError = onError,
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),

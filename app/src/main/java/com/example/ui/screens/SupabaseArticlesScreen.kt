@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Article
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.rounded.AddLink
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Create
 import androidx.compose.material.icons.rounded.Email
@@ -73,8 +74,10 @@ import com.example.data.OrderPreferences
 import com.example.data.OrgContent
 import com.example.data.SupabaseArticle
 import com.example.data.SupabaseRepository
+import com.example.ui.components.AttachMediaDialog
 import com.example.ui.components.DrawableBannerImage
 import com.example.ui.components.IntentActions
+import com.example.ui.components.RichMediaPreviewList
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -461,6 +464,7 @@ fun SupabaseArticlesScreen(
     readingArticle?.let { article ->
         ArticleReaderDialog(
             article = article,
+            onError = onMessage,
             onDismiss = { readingArticle = null },
             onReport = {
                 readingArticle = null
@@ -501,6 +505,7 @@ fun SupabaseArticlesScreen(
         var body by remember { mutableStateOf("") }
         var isSending by remember { mutableStateOf(false) }
         var submitError by remember { mutableStateOf<String?>(null) }
+        var showAttachDialog by remember { mutableStateOf(false) }
 
         val canSend = authorName.trim().length >= 2 &&
             title.trim().length >= 3 &&
@@ -573,13 +578,25 @@ fun SupabaseArticlesScreen(
                     value = body,
                     onValueChange = { if (it.length <= 5000) body = it },
                     label = { Text("Write your article") },
-                    supportingText = { Text("${body.trim().length}/5000") },
+                    supportingText = { Text("${body.trim().length}/5000 — paste links, videos, or GIFs too") },
                     minLines = 5,
                     maxLines = 12,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("submit_article_body_input"),
                 )
+
+                OutlinedButton(
+                    onClick = { showAttachDialog = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("article_attach_media_button"),
+                ) {
+                    Icon(Icons.Rounded.AddLink, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Add Link, Video, or GIF")
+                }
 
                 submitError?.let { msg ->
                     Text(
@@ -651,12 +668,28 @@ fun SupabaseArticlesScreen(
                 }
             }
         }
+
+        if (showAttachDialog) {
+            AttachMediaDialog(
+                onDismiss = { showAttachDialog = false },
+                onInsert = { url ->
+                    val appended = if (body.isBlank()) url else "${body.trimEnd()}\n\n$url"
+                    if (appended.length <= 5000) {
+                        body = appended
+                    } else {
+                        onMessage("Article text is too long to add another link (max 5,000 characters).")
+                    }
+                    showAttachDialog = false
+                },
+            )
+        }
     }
 }
 
 @Composable
 private fun ArticleReaderDialog(
     article: SupabaseArticle,
+    onError: (String) -> Unit,
     onDismiss: () -> Unit,
     onReport: () -> Unit,
 ) {
@@ -694,6 +727,10 @@ private fun ArticleReaderDialog(
                     text = article.body,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
+                )
+                RichMediaPreviewList(
+                    text = article.body,
+                    onError = onError,
                 )
             }
         },
