@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
@@ -69,6 +70,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.ArticleCategory
+import com.example.data.BannedSender
 import com.example.data.ContentReport
 import com.example.data.OrgContent
 import com.example.data.SupabaseArticle
@@ -303,6 +305,7 @@ private fun AdminDashboardBody(
     val scope = rememberCoroutineScope()
     var articles by remember { mutableStateOf<List<SupabaseArticle>>(emptyList()) }
     var reports by remember { mutableStateOf<List<ContentReport>>(emptyList()) }
+    var bannedSenders by remember { mutableStateOf<List<BannedSender>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -319,6 +322,8 @@ private fun AdminDashboardBody(
                 .onFailure { errorMessage = it.message }
             repository.fetchReportsAdmin()
                 .onSuccess { reports = it }
+            repository.fetchBannedSendersAdmin()
+                .onSuccess { bannedSenders = it }
             isLoading = false
         }
     }
@@ -598,6 +603,76 @@ private fun AdminDashboardBody(
                             ) {
                                 Text("Dismiss")
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Muted / Banned Chat Users
+        item(key = "banned_header") {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(Icons.Outlined.Block, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                Text(
+                    text = "Muted / Banned Users (${bannedSenders.size})",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+
+        if (bannedSenders.isEmpty()) {
+            item(key = "banned_empty") {
+                Text(
+                    text = "No users are muted. To mute someone, open Community Chat while signed in as Admin, tap ⋮ on their message, and choose Mute / Ban Sender.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            items(bannedSenders, key = { "ban_${it.senderTag}" }) { banned ->
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = banned.senderName.ifBlank { "Unnamed sender" },
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = "Tag ${banned.senderTag} · ${banned.formattedDate}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    repository.unbanSenderAdmin(banned.senderTag)
+                                        .onSuccess {
+                                            onMessage("Unbanned ${banned.senderName}.")
+                                            reloadAll()
+                                        }
+                                        .onFailure { onMessage(it.message ?: "Could not unban.") }
+                                }
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text("Unban")
                         }
                     }
                 }

@@ -234,6 +234,47 @@ create policy "Anyone can delete typing indicator"
 
 grant select, insert, update, delete on table public.chat_typing to anon, authenticated;
 
+-- 7. Server-side chat mute/ban list (Admin-only management; blocks posting in RLS)
+create table if not exists public.banned_senders (
+  sender_tag text primary key check (char_length(sender_tag) between 2 and 16),
+  sender_name text not null default '' check (char_length(sender_name) <= 40),
+  reason text not null default '' check (char_length(reason) <= 300),
+  created_at timestamptz not null default now()
+);
+
+alter table public.banned_senders enable row level security;
+
+drop policy if exists "Admins can manage banned senders" on public.banned_senders;
+create policy "Admins can manage banned senders"
+  on public.banned_senders
+  for all
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+create or replace function public.is_sender_banned(p_tag text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.banned_senders
+    where sender_tag = p_tag
+  );
+$$;
+
+grant execute on function public.is_sender_banned(text) to anon, authenticated;
+grant select, insert, delete on table public.banned_senders to authenticated;
+
+drop policy if exists "Guests can post chat messages" on public.chat_messages;
+create policy "Guests can post chat messages"
+  on public.chat_messages
+  for insert
+  to anon, authenticated
+  with check (is_admin = false and not public.is_sender_banned(sender_tag));
+
 -- =====================================================================
 -- FINAL STEP — MAKE YOURSELF AN ADMIN:
 -- 1. In Supabase Dashboard -> Authentication -> Users -> Add user -> Create new user

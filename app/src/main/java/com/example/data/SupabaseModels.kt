@@ -55,6 +55,16 @@ data class TypingEntry(
     val updatedAtIso: String = "",
 )
 
+data class BannedSender(
+    val senderTag: String = "",
+    val senderName: String = "",
+    val reason: String = "",
+    val createdAtIso: String = "",
+) {
+    val formattedDate: String
+        get() = formatSupabaseDate(createdAtIso)
+}
+
 data class ContentReport(
     val id: String = "",
     val targetType: String = TYPE_CHAT,

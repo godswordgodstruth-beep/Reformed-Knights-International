@@ -433,6 +433,21 @@ fun SupabaseChatScreen(
                                                     }
                                             }
                                         },
+                                        onBan = {
+                                            scope.launch {
+                                                repository.banSenderAdmin(
+                                                    senderTag = msg.senderTag,
+                                                    senderName = msg.senderName,
+                                                    reason = "Muted by admin from chat",
+                                                )
+                                                    .onSuccess {
+                                                        onMessage("${msg.senderName} can no longer post in chat.")
+                                                    }
+                                                    .onFailure {
+                                                        onMessage(it.message ?: "Could not mute sender.")
+                                                    }
+                                            }
+                                        },
                                     )
                                 }
                             }
@@ -682,6 +697,7 @@ private fun ChatBubbleRow(
     onReport: () -> Unit,
     onBlock: () -> Unit,
     onDelete: () -> Unit,
+    onBan: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val bgColor = when {
@@ -777,6 +793,16 @@ private fun ChatBubbleRow(
                                             onDelete()
                                         },
                                     )
+                                    if (!isMine && message.senderTag.isNotBlank()) {
+                                        DropdownMenuItem(
+                                            text = { Text("Mute / Ban Sender") },
+                                            leadingIcon = { Icon(Icons.Outlined.Block, contentDescription = null) },
+                                            onClick = {
+                                                menuOpen = false
+                                                onBan()
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }

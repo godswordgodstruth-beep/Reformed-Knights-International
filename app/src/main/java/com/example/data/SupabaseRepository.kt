@@ -541,6 +541,75 @@ class SupabaseRepository {
         }
     }
 
+    suspend fun fetchBannedSendersAdmin(): Result<List<BannedSender>> {
+        return runCatching {
+            requireConfigured()
+            val session = requireAdminSession()
+            val url = buildRestUrl(
+                table = "banned_senders",
+                params = listOf(
+                    "select" to "sender_tag,sender_name,reason,created_at",
+                    "order" to "created_at.desc",
+                    "limit" to "100",
+                ),
+            )
+            val request = baseHeaders(accessToken = session.accessToken).url(url).get().build()
+            val raw = executeString(request).getOrThrow()
+            val arr = JSONArray(raw)
+            buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    add(
+                        BannedSender(
+                            senderTag = o.optString("sender_tag"),
+                            senderName = o.optString("sender_name"),
+                            reason = o.optString("reason"),
+                            createdAtIso = o.optString("created_at"),
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    suspend fun banSenderAdmin(
+        senderTag: String,
+        senderName: String,
+        reason: String = "",
+    ): Result<Unit> {
+        return runCatching {
+            requireConfigured()
+            val session = requireAdminSession()
+            val cleanTag = senderTag.trim().take(16)
+            require(cleanTag.length >= 2) { "This message has no sender tag to ban." }
+            val payload = JSONObject().apply {
+                put("sender_tag", cleanTag)
+                put("sender_name", senderName.trim().take(40))
+                put("reason", reason.trim().take(300))
+            }.toString()
+            val url = buildRestUrl("banned_senders", listOf("on_conflict" to "sender_tag"))
+            val request = baseHeaders(accessToken = session.accessToken)
+                .header("Prefer", "resolution=merge-duplicates,return=minimal")
+                .url(url)
+                .post(payload.toRequestBody(jsonMediaType))
+                .build()
+            executeString(request).getOrThrow()
+        }
+    }
+
+    suspend fun unbanSenderAdmin(senderTag: String): Result<Unit> {
+        return runCatching {
+            requireConfigured()
+            val session = requireAdminSession()
+            val url = buildRestUrl("banned_senders", listOf("sender_tag" to "eq.${senderTag.trim()}"))
+            val request = baseHeaders(accessToken = session.accessToken)
+                .url(url)
+                .delete()
+                .build()
+            executeString(request).getOrThrow()
+        }
+    }
+
     // ---------------------------------------------------------
     // JSON Parsing
     // ---------------------------------------------------------
