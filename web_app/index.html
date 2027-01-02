@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Reformed Knights" />
+  <meta name="theme-color" content="#162947" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Reformed Knights</title>
+  <style>
+    :root {
+      --navy: #162947;
+      --navy-deep: #0e1c32;
+      --gold: #a87b22;
+      --gold-soft: #f5e6c0;
+      --bg: #f7f4ec;
+      --card: #ffffff;
+      --border: #e5decb;
+      --text: #1c2430;
+      --muted: #5d6675;
+      --danger: #9e2a2b;
+      --ok: #1d6f42;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { padding-bottom: calc(74px + var(--safe-bottom)); }
+    header.hero {
+      background: linear-gradient(160deg, var(--navy-deep), var(--navy));
+      color: #fff;
+      padding: calc(18px + env(safe-area-inset-top, 0px)) 18px 20px;
+    }
+    .eyebrow { color: #f5df9e; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    h1 { margin: 4px 0 6px; font-size: 24px; font-family: Georgia, serif; }
+    .motto { margin: 0; color: #e4eaf5; font-size: 13px; font-style: italic; }
+    main { max-width: 680px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .card-gold { border-color: var(--gold); }
+    .card h2, .card h3 { margin: 0 0 6px; font-size: 17px; }
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .between { justify-content: space-between; }
+    .btn {
+      appearance: none;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 44px;
+      background: var(--navy);
+      color: #fff;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-outline { background: transparent; color: var(--navy); border: 1px solid var(--border); }
+    .btn-gold { background: var(--gold); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 12px; }
+    .pill {
+      display: inline-block;
+      background: var(--gold-soft);
+      color: #4f3607;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 8px;
+      text-transform: uppercase;
+    }
+    .pill-live { background: #dff2e6; color: var(--ok); }
+    input, textarea, select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 15px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 92px; resize: vertical; }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .chip {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .chat-list { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow-y: auto; padding: 4px 0; }
+    .bubble {
+      max-width: 86%;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #fff;
+      align-self: flex-start;
+      word-break: break-word;
+    }
+    .bubble.mine { background: #dce6f7; border-color: #c2d4ef; align-self: flex-end; }
+    .bubble.admin { background: var(--gold-soft); border-color: #e4c989; }
+    .bubble-meta { display: flex; gap: 8px; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .bubble-body { font-size: 14px; line-height: 1.4; white-space: pre-wrap; }
+    .media-box { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .media-img { width: 100%; max-height: 240px; object-fit: contain; border-radius: 10px; background: #eee; }
+    .media-link {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: #fbf9f4; color: var(--navy); text-decoration: none; font-size: 12px; font-weight: 600;
+      word-break: break-all;
+    }
+    .typing { font-size: 12px; font-style: italic; color: var(--muted); min-height: 18px; padding: 2px 4px; }
+    nav.tabs {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      padding-bottom: var(--safe-bottom);
+      z-index: 20;
+    }
+    nav.tabs button {
+      flex: 1; background: none; border: none; padding: 10px 4px 12px;
+      font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer;
+    }
+    nav.tabs button.active { color: var(--navy); }
+    .toast {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(82px + var(--safe-bottom));
+      background: #1c2430; color: #fff; padding: 10px 16px;
+      border-radius: 10px; font-size: 13px; z-index: 50; max-width: 92vw;
+    }
+    .hidden { display: none !important; }
+    .divider { height: 1px; background: var(--border); margin: 10px 0; }
+    .faq-q { width: 100%; text-align: left; background: none; border: none; padding: 10px 0; font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="eyebrow">The Reformed Knights International</div>
+    <h1>Reformed Knights</h1>
+    <p class="motto">“Bringing the Light of Christ in the midst of darkness.”</p>
+  </header>
+
+  <main id="app"></main>
+  <div id="toast" class="toast hidden"></div>
+
+  <nav class="tabs" aria-label="Primary navigation">
+    <button data-tab="home" class="active">Home</button>
+    <button data-tab="articles">Articles</button>
+    <button data-tab="chat">Chat</button>
+    <button data-tab="info">Info</button>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // SETUP: Paste your Supabase Publishable key (starts with sb_publishable_)
+    // NEVER paste your Secret key (sb_secret_...) here!
+    // =========================================================================
+    const SUPABASE_URL = "https://zozeeoxhqpntlpogvhtq.supabase.co";
+    const SUPABASE_ANON_KEY = "PASTE_YOUR_SB_PUBLISHABLE_KEY_HERE";
+
+    const ORG_EMAIL = "Reformedknightsnational@gmail.com";
+    const ORG_PHONE = "4233808353";
+    const ORG_PHONE_DISPLAY = "423-380-8353";
+    const ORG_SITE = "https://sites.google.com/view/reformedknightsofficial";
+    const CATEGORIES = ["Announcement", "Reflection", "Community", "Service", "Event Note"];
+
+    const state = {
+      tab: "home",
+      articles: [],
+      articleCat: "All",
+      articleSearch: "",
+      writingArticle: false,
+      readingArticle: null,
+      chatMessages: [],
+      typers: [],
+      chatDraft: "",
+      nickname: localStorage.getItem("rk_nickname") || "",
+      tag: localStorage.getItem("rk_tag") || makeTag(),
+      blocked: new Set(JSON.parse(localStorage.getItem("rk_blocked") || "[]")),
+      adminSession: null, // in-memory only
+      adminArticles: [],
+      adminReports: [],
+      showAdmin: false,
+      lastTypingPing: 0,
+      chatTimer: null,
+    };
+    localStorage.setItem("rk_tag", state.tag);
+
+    function makeTag() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function isConfigured() {
+      return SUPABASE_URL.startsWith("https://") &&
+        SUPABASE_ANON_KEY.length > 10 &&
+        !SUPABASE_ANON_KEY.includes("PASTE_YOUR_");
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 3000);
+    }
+
+    function safeUrl(raw) {
+      if (!raw) return null;
+      const cleaned = raw.trim().replace(/[.,;)\]]+$/, "");
+      try {
+        const u = new URL(cleaned);
+        if (u.protocol === "https:" || u.protocol === "http:") return u.href;
+      } catch (_) {}
+      return null;
+    }
+
+    function extractYoutubeId(url) {
+      try {
+        const u = new URL(url);
+        const h = u.hostname.toLowerCase().replace(/^www\./, "");
+        let id = null;
+        if (h === "youtu.be") id = u.pathname.split("/").filter(Boolean)[0];
+        else if (h === "youtube.com" || h === "m.youtube.com") {
+          if (u.pathname === "/watch") id = u.searchParams.get("v");
+          else {
+            const p = u.pathname.split("/").filter(Boolean);
+            if (["shorts", "embed", "live"].includes(p[0])) id = p[1];
+          }
+        }
+        return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+      } catch (_) { return null; }
+    }
+
+    function headers(token) {
+      const h = {
+        apikey: SUPABASE_ANON_KEY,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      };
+      if (token) h.Authorization = "Bearer " + token;
+      else if (SUPABASE_ANON_KEY.split(".").length === 3) h.Authorization = "Bearer " + SUPABASE_ANON_KEY;
+      return h;
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(SUPABASE_URL + path, {
+        ...opts,
+        headers: { ...headers(opts.token), ...(opts.extraHeaders || {}) },
+      });
+      const text = await res.text();
+      if (!res.ok) {
+        let msg = "Request failed (" + res.status + ")";
+        try {
+          const j = JSON.parse(text);
+          msg = j.msg || j.error_description || j.message || msg;
+        } catch (_) {}
+        throw new Error(msg);
+      }
+      return text ? JSON.parse(text) : null;
+    }
+
+    function el(tag, attrs = {}, children = []) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (k === "class") node.className = v;
+        else if (k === "text") node.textContent = v;
+        else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+        else if (v !== undefined && v !== null) node.setAttribute(k, v);
+      }
+      for (const c of children) {
+        if (c) node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+      return node;
+    }
+
+    function buildMediaNodes(text) {
+      const matches = text.match(/https?:\/\/[^\s<>"]+/gi) || [];
+      const seen = new Set();
+      const box = el("div", { class: "media-box" });
+      for (const raw of matches) {
+        const url = safeUrl(raw);
+        if (!url || seen.has(url) || seen.size >= 5) continue;
+        seen.add(url);
+        const u = new URL(url);
+        const path = u.pathname.toLowerCase();
+        const host = u.hostname.toLowerCase().replace(/^www\./, "");
+        const isImg = /\.(gif|png|jpg|jpeg|webp)$/.test(path) ||
+          (host.includes("giphy.com") && path.includes(".gif"));
+        if (isImg) {
+          const a = el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, [
+            el("img", { src: url, alt: "Shared image or GIF", class: "media-img", loading: "lazy" }),
+          ]);
+          box.appendChild(a);
+          continue;
+        }
+        const ytId = extractYoutubeId(url);
+        if (ytId) {
+          box.appendChild(el("a", { href: url, target: "_blank", rel: "noopener noreferrer", class: "media-link" }, [
+            el("img", { src: "https://img.youtube.com/vi/" + ytId + "/hqdefault.jpg", class: "media-img", alt: "YouTube video" }),
+          ]));
+        }
+        const label = ytId ? "▶ YouTube Video — Open" :
+          (/\.(mp4|webm|mov)$/.test(path) || ["vimeo.com", "tiktok.com", "rumble.com"].includes(host))
+            ? "▶ Video · " + host
+            : "🔗 " + host;
+        box.appendChild(el("a", { href: url, target: "_blank", rel: "noopener noreferrer", class: "media-link", text: label }));
+      }
+      return box.childNodes.length ? box : null;
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return "Recent";
+      const d = new Date(iso);
+      return isNaN(d) ? "Recent" : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    }
+    function fmtTime(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      return isNaN(d) ? "" : d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    }
+
+    function setupNotice() {
+      return el("div", { class: "card card-gold" }, [
+        el("h3", { text: "One Quick Step to Connect" }),
+        el("p", { class: "muted", text: "Open web_app/index.html on GitHub and replace PASTE_YOUR_SB_PUBLISHABLE_KEY_HERE with your Supabase Publishable key (sb_publishable_...). Never use your Secret key." }),
+      ]);
+    }
+
+    async function loadArticles() {
+      if (!isConfigured()) return;
+      try {
+        state.articles = await api("/rest/v1/articles?select=id,author_name,title,category,body,status,created_at&status=eq.published&order=created_at.desc&limit=100");
+        if (state.tab === "articles") render();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function loadChat() {
+      if (!isConfigured()) return;
+      try {
+        state.chatMessages = await api("/rest/v1/chat_messages?select=id,sender_name,sender_tag,body,is_admin,created_at&order=created_at.asc&limit=120");
+        const cutoff = new Date(Date.now() - 8000).toISOString();
+        const t = await api("/rest/v1/chat_typing?select=sender_tag,sender_name&updated_at=gte." + encodeURIComponent(cutoff) + "&sender_tag=neq." + encodeURIComponent(state.tag));
+        state.typers = (t || []).filter(x => !state.blocked.has(x.sender_tag));
+        if (state.tab === "chat" && document.activeElement?.id !== "chat-input") render();
+        else updateTypingLine();
+      } catch (_) {}
+    }
+
+    function updateTypingLine() {
+      const tEl = document.getElementById("typing-line");
+      if (!tEl) return;
+      const n = state.typers.map(x => x.sender_name);
+      tEl.textContent = n.length === 0 ? "" :
+        n.length === 1 ? n[0] + " is typing…" :
+        n.length === 2 ? n[0] + " and " + n[1] + " are typing…" :
+        n[0] + " and " + (n.length - 1) + " others are typing…";
+    }
+
+    function setTab(tab) {
+      state.tab = tab;
+      state.showAdmin = false;
+      state.readingArticle = null;
+      clearInterval(state.chatTimer);
+      document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      render();
+      if (tab === "articles") loadArticles();
+      if (tab === "chat") {
+        loadChat();
+        state.chatTimer = setInterval(loadChat, 3000);
+      }
+    }
+
+    function renderHome(root) {
+      root.appendChild(el("div", { class: "card" }, [
+        el("div", { class: "eyebrow", style: "color: var(--gold);", text: "Contact Leadership" }),
+        el("h2", { text: "Have a question or want to get involved?" }),
+        el("p", { class: "muted", text: ORG_EMAIL + " · " + ORG_PHONE_DISPLAY }),
+        el("div", { class: "row" }, [
+          el("a", { class: "btn", href: "mailto:" + ORG_EMAIL, text: "Email Us" }),
+          el("a", { class: "btn btn-outline", href: "sms:" + ORG_PHONE, text: "Text Us" }),
+          el("a", { class: "btn btn-outline", href: ORG_SITE, target: "_blank", rel: "noopener noreferrer", text: "Website" }),
+        ]),
+      ]));
+      root.appendChild(el("div", { class: "card card-gold" }, [
+        el("h3", { text: "Install on iPhone" }),
+        el("p", { class: "muted", text: "In Safari, tap the Share icon (square with arrow) and choose “Add to Home Screen” to save Reformed Knights like an app." }),
+      ]));
+      root.appendChild(el("div", { class: "card" }, [
+        el("h3", { text: "Read Articles & Join Chat" }),
+        el("p", { class: "muted", text: "No sign-in required. Read published articles, submit drafts for admin review, and chat with links, videos, and GIFs." }),
+        el("div", { class: "row" }, [
+          el("button", { class: "btn", text: "Open Articles", onclick: () => setTab("articles") }),
+          el("button", { class: "btn btn-gold", text: "Open Chat", onclick: () => setTab("chat") }),
+        ]),
+      ]));
+      const values = [
+        ["The Truth and Love of Christ", "First and always. Truth carried with patience, mercy, and a hand held out."],
+        ["A Future for Our Families", "Faithful families, healthy communities, and children raised with steady values."],
+        ["Order and Stewardship", "Showing up honestly and bringing thoughtful proposals instead of only complaints."],
+        ["Reform Over Revenge", "Fix what is broken rather than tear it down."],
+        ["Love Toward All", "Treating every neighbor with dignity, fairness, and grace."],
+      ];
+      const vCard = el("div", { class: "card" }, [el("h3", { text: "Our Core Values" })]);
+      for (const [title, desc] of values) {
+        vCard.appendChild(el("div", { class: "divider" }));
+        vCard.appendChild(el("div", { style: "font-weight:600;font-size:14px;", text: title }));
+        vCard.appendChild(el("div", { class: "muted", text: desc }));
+      }
+      root.appendChild(vCard);
+    }
+
+    function renderArticles(root) {
+      if (!isConfigured()) { root.appendChild(setupNotice()); return; }
+
+      if (state.readingArticle) {
+        const a = state.readingArticle;
+        const card = el("div", { class: "card" }, [
+          el("button", { class: "btn btn-outline btn-sm", text: "← Back", onclick: () => { state.readingArticle = null; render(); } }),
+          el("div", { style: "margin-top:10px;" }, [el("span", { class: "pill", text: a.category })]),
+          el("h2", { style: "margin-top:8px;", text: a.title }),
+          el("div", { class: "muted", text: "By " + a.author_name + " · " + fmtDate(a.created_at) }),
+          el("div", { class: "divider" }),
+          el("div", { class: "bubble-body", text: a.body }),
+        ]);
+        const media = buildMediaNodes(a.body);
+        if (media) card.appendChild(media);
+        card.appendChild(el("div", { class: "divider" }));
+        card.appendChild(el("button", {
+          class: "btn btn-outline btn-sm",
+          text: "Report Article",
+          onclick: async () => {
+            const reason = prompt("Why should leadership review this article?");
+            if (!reason || reason.trim().length < 3) return;
+            try {
+              await api("/rest/v1/content_reports", { method: "POST", body: JSON.stringify({ target_type: "article", target_id: a.id, reason: reason.trim() }) });
+              toast("Report sent to admins.");
+            } catch (e) { toast(e.message); }
+          },
+        }));
+        root.appendChild(card);
+        return;
+      }
+
+      root.appendChild(el("div", { class: "card" }, [
+        el("div", { class: "row between" }, [
+          el("h2", { text: "Live Articles" }),
+          el("button", { class: "btn btn-sm", text: state.writingArticle ? "Cancel" : "+ Write Article", onclick: () => { state.writingArticle = !state.writingArticle; render(); } }),
+        ]),
+        el("div", { class: "muted", text: "No sign-in needed to read or submit a draft for admin review." }),
+      ]));
+
+      if (state.writingArticle) {
+        const author = el("input", { placeholder: "Your name" });
+        const title = el("input", { placeholder: "Article title" });
+        const cat = el("select", {}, CATEGORIES.map(c => el("option", { value: c, text: c })));
+        const body = el("textarea", { placeholder: "Write your article (you can also paste links, YouTube videos, or GIF links)..." });
+        root.appendChild(el("div", { class: "card card-gold" }, [
+          el("h3", { text: "Submit for Admin Review" }),
+          el("div", { class: "field" }, [el("label", { text: "Your name" }), author]),
+          el("div", { class: "field" }, [el("label", { text: "Title" }), title]),
+          el("div", { class: "field" }, [el("label", { text: "Category" }), cat]),
+          el("div", { class: "field" }, [el("label", { text: "Article text" }), body]),
+          el("button", {
+            class: "btn",
+            text: "Send to Admin Review Queue",
+            onclick: async () => {
+              try {
+                await api("/rest/v1/articles", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    author_name: author.value.trim(),
+                    title: title.value.trim(),
+                    category: cat.value,
+                    body: body.value.trim(),
+                    status: "pending",
+                  }),
+                });
+                state.writingArticle = false;
+                toast("Sent! Waiting for Admin approval.");
+                render();
+              } catch (e) { toast(e.message); }
+            },
+          }),
+        ]));
+      }
+
+      const chips = el("div", { class: "chips" });
+      for (const c of ["All", ...CATEGORIES]) {
+        chips.appendChild(el("button", {
+          class: "chip" + (state.articleCat === c ? " active" : ""),
+          text: c,
+          onclick: () => { state.articleCat = c; render(); },
+        }));
+      }
+      root.appendChild(chips);
+
+      const q = state.articleSearch.trim().toLowerCase();
+      const list = state.articles.filter(a =>
+        (state.articleCat === "All" || a.category === state.articleCat) &&
+        (!q || a.title.toLowerCase().includes(q) || a.body.toLowerCase().includes(q))
+      );
+      if (!list.length) {
+        root.appendChild(el("div", { class: "card muted", text: "No published articles yet." }));
+      }
+      for (const a of list) {
+        root.appendChild(el("div", { class: "card", style: "cursor:pointer;", onclick: () => { state.readingArticle = a; render(); } }, [
+          el("div", { class: "row between" }, [
+            el("span", { class: "pill", text: a.category }),
+            el("span", { class: "muted", text: fmtDate(a.created_at) }),
+          ]),
+          el("h3", { style: "margin-top:8px;", text: a.title }),
+          el("div", { class: "muted", text: a.body.slice(0, 140) + (a.body.length > 140 ? "…" : "") }),
+          el("div", { style: "margin-top:6px;font-size:12px;font-weight:600;color:var(--navy);", text: "By " + a.author_name }),
+        ]));
+      }
+    }
+
+    function renderChat(root) {
+      if (!isConfigured()) { root.appendChild(setupNotice()); return; }
+
+      const card = el("div", { class: "card" }, [
+        el("div", { class: "row between" }, [
+          el("h2", { text: "Community Chat" }),
+          el("button", {
+            class: "btn btn-outline btn-sm",
+            text: state.nickname ? "Name: " + state.nickname : "Pick Name",
+            onclick: () => {
+              const n = prompt("Enter your display name:", state.nickname);
+              if (n && n.trim().length >= 2) {
+                state.nickname = n.trim().slice(0, 40);
+                localStorage.setItem("rk_nickname", state.nickname);
+                render();
+              }
+            },
+          }),
+        ]),
+      ]);
+
+      const listEl = el("div", { class: "chat-list", id: "chat-list" });
+      const visible = state.chatMessages.filter(m => !state.blocked.has(m.sender_tag));
+      if (!visible.length) listEl.appendChild(el("div", { class: "muted", text: "Start the conversation below!" }));
+      for (const m of visible) {
+        const mine = m.sender_tag === state.tag;
+        const b = el("div", { class: "bubble" + (m.is_admin ? " admin" : mine ? " mine" : "") }, [
+          el("div", { class: "bubble-meta" }, [
+            el("strong", { text: m.sender_name + (m.is_admin ? " ✓" : "") }),
+            el("span", { text: fmtTime(m.created_at) }),
+            !mine ? el("button", {
+              class: "btn-sm", style: "background:none;border:none;color:var(--muted);cursor:pointer;padding:0;",
+              text: "Report",
+              onclick: async () => {
+                const reason = prompt("Reason for reporting this message?");
+                if (!reason || reason.trim().length < 3) return;
+                try {
+                  await api("/rest/v1/content_reports", { method: "POST", body: JSON.stringify({ target_type: "chat", target_id: m.id, reason: reason.trim() }) });
+                  toast("Report sent.");
+                } catch (e) { toast(e.message); }
+              },
+            }) : null,
+            (!mine && m.sender_tag) ? el("button", {
+              class: "btn-sm", style: "background:none;border:none;color:var(--muted);cursor:pointer;padding:0;",
+              text: "Block",
+              onclick: () => {
+                state.blocked.add(m.sender_tag);
+                localStorage.setItem("rk_blocked", JSON.stringify([...state.blocked]));
+                render();
+              },
+            }) : null,
+            state.adminSession?.isAdmin ? el("button", {
+              class: "btn-sm", style: "background:none;border:none;color:var(--danger);cursor:pointer;padding:0;",
+              text: "Delete",
+              onclick: async () => {
+                try {
+                  await api("/rest/v1/chat_messages?id=eq." + encodeURIComponent(m.id), { method: "DELETE", token: state.adminSession.token });
+                  loadChat();
+                } catch (e) { toast(e.message); }
+              },
+            }) : null,
+          ]),
+          el("div", { class: "bubble-body", text: m.body }),
+        ]);
+        const media = buildMediaNodes(m.body);
+        if (media) b.appendChild(media);
+        listEl.appendChild(b);
+      }
+      card.appendChild(listEl);
+      card.appendChild(el("div", { class: "typing", id: "typing-line" }));
+
+      if (!state.nickname) {
+        card.appendChild(el("div", { class: "muted", text: "Tap Pick Name above to send messages." }));
+      } else {
+        const input = el("input", {
+          id: "chat-input",
+          placeholder: "Write a message or paste a link/video/GIF…",
+          value: state.chatDraft,
+        });
+        input.addEventListener("input", () => {
+          state.chatDraft = input.value;
+          const now = Date.now();
+          if (state.chatDraft.trim() && now - state.lastTypingPing > 2500) {
+            state.lastTypingPing = now;
+            api("/rest/v1/chat_typing?on_conflict=sender_tag", {
+              method: "POST",
+              extraHeaders: { Prefer: "resolution=merge-duplicates,return=minimal" },
+              body: JSON.stringify({ sender_tag: state.tag, sender_name: state.nickname, updated_at: new Date().toISOString() }),
+            }).catch(() => {});
+          }
+        });
+        card.appendChild(el("div", { class: "row", style: "margin-top:8px;flex-wrap:nowrap;" }, [
+          input,
+          el("button", {
+            class: "btn",
+            text: "Send",
+            onclick: async () => {
+              const txt = state.chatDraft.trim();
+              if (!txt) return;
+              try {
+                await api("/rest/v1/chat_messages", {
+                  method: "POST",
+                  token: state.adminSession?.isAdmin ? state.adminSession.token : null,
+                  body: JSON.stringify({
+                    sender_name: state.nickname,
+                    sender_tag: state.tag,
+                    body: txt,
+                    is_admin: !!state.adminSession?.isAdmin,
+                  }),
+                });
+                state.chatDraft = "";
+                api("/rest/v1/chat_typing?sender_tag=eq." + encodeURIComponent(state.tag), { method: "DELETE" }).catch(() => {});
+                loadChat();
+              } catch (e) { toast(e.message); }
+            },
+          }),
+        ]));
+      }
+      root.appendChild(card);
+      updateTypingLine();
+      setTimeout(() => { listEl.scrollTop = listEl.scrollHeight; }, 0);
+    }
+
+    async function loadAdminData() {
+      if (!state.adminSession?.isAdmin) return;
+      try {
+        state.adminArticles = await api("/rest/v1/articles?select=*&order=created_at.desc&limit=200", { token: state.adminSession.token });
+        state.adminReports = await api("/rest/v1/content_reports?select=*&order=created_at.desc&limit=100", { token: state.adminSession.token });
+        render();
+      } catch (e) { toast(e.message); }
+    }
+
+    function renderAdmin(root) {
+      root.appendChild(el("button", { class: "btn btn-outline btn-sm", text: "← Back to Info", onclick: () => { state.showAdmin = false; render(); } }));
+      if (!isConfigured()) { root.appendChild(setupNotice()); return; }
+
+      if (!state.adminSession) {
+        const email = el("input", { type: "email", value: "godswordgodstruth@gmail.com", placeholder: "Admin email" });
+        const pw = el("input", { type: "password", placeholder: "Password" });
+        root.appendChild(el("div", { class: "card" }, [
+          el("h2", { text: "Admin Portal Sign-In" }),
+          el("div", { class: "field" }, [el("label", { text: "Email" }), email]),
+          el("div", { class: "field" }, [el("label", { text: "Password" }), pw]),
+          el("button", {
+            class: "btn",
+            text: "Sign In",
+            onclick: async () => {
+              try {
+                const res = await api("/auth/v1/token?grant_type=password", {
+                  method: "POST",
+                  body: JSON.stringify({ email: email.value.trim(), password: pw.value }),
+                });
+                const admins = await api("/rest/v1/admin_users?select=user_id&user_id=eq." + encodeURIComponent(res.user.id), { token: res.access_token });
+                state.adminSession = { token: res.access_token, userId: res.user.id, email: res.user.email, isAdmin: admins.length > 0 };
+                if (state.adminSession.isAdmin) loadAdminData();
+                else toast("Signed in, but this account is not in admin_users.");
+                render();
+              } catch (e) { toast(e.message); }
+            },
+          }),
+        ]));
+        return;
+      }
+
+      root.appendChild(el("div", { class: "card card-gold" }, [
+        el("div", { class: "row between" }, [
+          el("div", {}, [el("strong", { text: state.adminSession.email }), el("div", { class: "muted", text: state.adminSession.isAdmin ? "Admin verified" : "Not in admin_users" })]),
+          el("button", { class: "btn btn-outline btn-sm", text: "Sign Out", onclick: () => { state.adminSession = null; render(); } }),
+        ]),
+      ]));
+
+      if (!state.adminSession.isAdmin) return;
+
+      const pTitle = el("input", { placeholder: "Title" });
+      const pCat = el("select", {}, CATEGORIES.map(c => el("option", { value: c, text: c })));
+      const pBody = el("textarea", { placeholder: "Article text (links, videos, GIFs supported)..." });
+      root.appendChild(el("div", { class: "card" }, [
+        el("h3", { text: "Write & Publish Live" }),
+        el("div", { class: "field" }, [pTitle]),
+        el("div", { class: "field" }, [pCat]),
+        el("div", { class: "field" }, [pBody]),
+        el("button", {
+          class: "btn",
+          text: "Publish Live Now",
+          onclick: async () => {
+            try {
+              await api("/rest/v1/articles", {
+                method: "POST",
+                token: state.adminSession.token,
+                body: JSON.stringify({
+                  author_name: "Reformed Knights",
+                  author_id: state.adminSession.userId,
+                  title: pTitle.value.trim(),
+                  category: pCat.value,
+                  body: pBody.value.trim(),
+                  status: "published",
+                }),
+              });
+              toast("Published live!");
+              loadAdminData();
+            } catch (e) { toast(e.message); }
+          },
+        }),
+      ]));
+
+      for (const a of state.adminArticles) {
+        const pending = a.status === "pending";
+        root.appendChild(el("div", { class: "card" + (pending ? " card-gold" : "") }, [
+          el("div", { class: "row between" }, [
+            el("span", { class: "pill" + (pending ? "" : " pill-live"), text: pending ? "Pending" : "Live" }),
+            el("span", { class: "muted", text: fmtDate(a.created_at) }),
+          ]),
+          el("h3", { style: "margin-top:6px;", text: a.title }),
+          el("div", { class: "muted", text: "By " + a.author_name }),
+          el("div", { class: "row", style: "margin-top:8px;" }, [
+            pending ? el("button", {
+              class: "btn btn-sm",
+              text: "Approve & Publish",
+              onclick: async () => {
+                try {
+                  await api("/rest/v1/articles?id=eq." + encodeURIComponent(a.id), {
+                    method: "PATCH",
+                    token: state.adminSession.token,
+                    body: JSON.stringify({ status: "published" }),
+                  });
+                  toast("Published!");
+                  loadAdminData();
+                } catch (e) { toast(e.message); }
+              },
+            }) : null,
+            el("button", {
+              class: "btn btn-danger btn-sm",
+              text: "Delete",
+              onclick: async () => {
+                try {
+                  await api("/rest/v1/articles?id=eq." + encodeURIComponent(a.id), { method: "DELETE", token: state.adminSession.token });
+                  toast("Deleted.");
+                  loadAdminData();
+                } catch (e) { toast(e.message); }
+              },
+            }),
+          ]),
+        ]));
+      }
+    }
+
+    function renderInfo(root) {
+      if (state.showAdmin) { renderAdmin(root); return; }
+      root.appendChild(el("div", { class: "card" }, [
+        el("h2", { text: "Info & Links" }),
+        el("div", { class: "row" }, [
+          el("a", { class: "btn btn-outline", href: "mailto:" + ORG_EMAIL, text: "Email Us" }),
+          el("a", { class: "btn btn-outline", href: "sms:" + ORG_PHONE, text: "Text Us" }),
+          el("a", { class: "btn btn-outline", href: ORG_SITE, target: "_blank", rel: "noopener noreferrer", text: "Official Site" }),
+        ]),
+        el("div", { class: "divider" }),
+        el("button", { class: "btn btn-gold", text: "Open Admin Portal", onclick: () => { state.showAdmin = true; render(); } }),
+      ]));
+      const faqs = [
+        ["What is Reformed Knights about?", "A Christian community carrying the truth and love of Christ into everyday life — serving families and choosing reform over revenge."],
+        ["Do I need an account?", "No. Guests read articles, submit drafts for review, and chat with zero login."],
+        ["How do I save this on iPhone?", "In Safari, tap Share → Add to Home Screen."],
+      ];
+      const fCard = el("div", { class: "card" }, [el("h3", { text: "Questions" })]);
+      for (const [q, a] of faqs) {
+        fCard.appendChild(el("div", { style: "font-weight:600;font-size:14px;margin-top:8px;", text: q }));
+        fCard.appendChild(el("div", { class: "muted", text: a }));
+      }
+      root.appendChild(fCard);
+    }
+
+    function render() {
+      const root = document.getElementById("app");
+      root.replaceChildren();
+      if (state.tab === "home") renderHome(root);
+      else if (state.tab === "articles") renderArticles(root);
+      else if (state.tab === "chat") renderChat(root);
+      else renderInfo(root);
+    }
+
+    document.querySelectorAll("nav.tabs button").forEach(btn => {
+      btn.addEventListener("click", () => setTab(btn.dataset.tab));
+    });
+    render();
+  </script>
+</body>
+</html>

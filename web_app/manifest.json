@@ -1,0 +1,9 @@
+{
+  "name": "Reformed Knights",
+  "short_name": "Reformed Knights",
+  "description": "Bringing the Light of Christ in the midst of darkness.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F7F4EC",
+  "theme_color": "#162947"
+}
