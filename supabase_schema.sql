@@ -275,6 +275,65 @@ create policy "Guests can post chat messages"
   to anon, authenticated
   with check (is_admin = false and not public.is_sender_banned(sender_tag));
 
+-- 8. Website member chat access code (bcrypt hash stored server-side; verified via RPC)
+create extension if not exists pgcrypto with schema extensions;
+
+create table if not exists public.app_settings (
+  key text primary key,
+  value text not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.app_settings enable row level security;
+
+drop policy if exists "Admins can manage app settings" on public.app_settings;
+create policy "Admins can manage app settings"
+  on public.app_settings
+  for all
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+create or replace function public.set_chat_access_code(p_code text)
+returns void
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_clean text := trim(coalesce(p_code, ''));
+begin
+  if not public.is_admin() then
+    raise exception 'Only admins can update the chat access code.';
+  end if;
+  if char_length(v_clean) < 4 or char_length(v_clean) > 64 then
+    raise exception 'Access code must be between 4 and 64 characters.';
+  end if;
+  insert into public.app_settings (key, value, updated_at)
+  values ('chat_code_hash', extensions.crypt(v_clean, extensions.gen_salt('bf')), now())
+  on conflict (key) do update
+    set value = excluded.value,
+        updated_at = excluded.updated_at;
+end;
+$$;
+
+create or replace function public.verify_chat_code(p_code text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, extensions
+as $$
+  select exists (
+    select 1 from public.app_settings
+    where key = 'chat_code_hash'
+      and value = extensions.crypt(trim(coalesce(p_code, '')), value)
+  );
+$$;
+
+grant execute on function public.verify_chat_code(text) to anon, authenticated;
+grant execute on function public.set_chat_access_code(text) to authenticated;
+
 -- =====================================================================
 -- FINAL STEP — MAKE YOURSELF AN ADMIN:
 -- 1. In Supabase Dashboard -> Authentication -> Users -> Add user -> Create new user
