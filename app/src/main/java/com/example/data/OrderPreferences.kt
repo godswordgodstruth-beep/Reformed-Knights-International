@@ -47,12 +47,40 @@ class OrderPreferences(context: Context) {
         prefs.edit().remove(KEY_BLOCKED_TAGS).apply()
     }
 
+    fun isNotificationsEnabled(): Boolean =
+        prefs.getBoolean(KEY_NOTIFICATIONS_ENABLED, false)
+
+    fun setNotificationsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_NOTIFICATIONS_ENABLED, enabled).apply()
+    }
+
+    fun getLastSeenChatId(): String =
+        prefs.getString(KEY_LAST_SEEN_CHAT_ID, "").orEmpty()
+
+    fun setLastSeenChatId(id: String) {
+        if (id.isNotBlank()) {
+            prefs.edit().putString(KEY_LAST_SEEN_CHAT_ID, id).apply()
+        }
+    }
+
+    fun getLastSeenArticleId(): String =
+        prefs.getString(KEY_LAST_SEEN_ARTICLE_ID, "").orEmpty()
+
+    fun setLastSeenArticleId(id: String) {
+        if (id.isNotBlank()) {
+            prefs.edit().putString(KEY_LAST_SEEN_ARTICLE_ID, id).apply()
+        }
+    }
+
     companion object {
         private const val PREFS_NAME = "rki_order_preferences"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_CHAT_NICKNAME = "chat_nickname"
         private const val KEY_CHAT_TAG = "chat_sender_tag"
         private const val KEY_BLOCKED_TAGS = "chat_blocked_tags"
+        private const val KEY_NOTIFICATIONS_ENABLED = "notifications_enabled"
+        private const val KEY_LAST_SEEN_CHAT_ID = "last_seen_chat_id"
+        private const val KEY_LAST_SEEN_ARTICLE_ID = "last_seen_article_id"
     }
 }
 

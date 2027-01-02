@@ -194,6 +194,46 @@ grant delete on table public.chat_messages to authenticated;
 grant insert on table public.content_reports to anon, authenticated;
 grant select, delete on table public.content_reports to authenticated;
 
+-- 6. Live typing indicator table (ephemeral sender nickname + timestamp)
+create table if not exists public.chat_typing (
+  sender_tag text primary key check (char_length(sender_tag) between 2 and 16),
+  sender_name text not null check (char_length(trim(sender_name)) between 2 and 40),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.chat_typing enable row level security;
+
+drop policy if exists "Anyone can read typing indicators" on public.chat_typing;
+create policy "Anyone can read typing indicators"
+  on public.chat_typing
+  for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Anyone can insert typing indicator" on public.chat_typing;
+create policy "Anyone can insert typing indicator"
+  on public.chat_typing
+  for insert
+  to anon, authenticated
+  with check (true);
+
+drop policy if exists "Anyone can update typing indicator" on public.chat_typing;
+create policy "Anyone can update typing indicator"
+  on public.chat_typing
+  for update
+  to anon, authenticated
+  using (true)
+  with check (true);
+
+drop policy if exists "Anyone can delete typing indicator" on public.chat_typing;
+create policy "Anyone can delete typing indicator"
+  on public.chat_typing
+  for delete
+  to anon, authenticated
+  using (true);
+
+grant select, insert, update, delete on table public.chat_typing to anon, authenticated;
+
 -- =====================================================================
 -- FINAL STEP — MAKE YOURSELF AN ADMIN:
 -- 1. In Supabase Dashboard -> Authentication -> Users -> Add user -> Create new user

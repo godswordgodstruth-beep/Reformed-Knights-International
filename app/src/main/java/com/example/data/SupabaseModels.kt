@@ -49,6 +49,12 @@ data class ChatMessage(
         get() = formatSupabaseTime(createdAtIso)
 }
 
+data class TypingEntry(
+    val senderTag: String = "",
+    val senderName: String = "",
+    val updatedAtIso: String = "",
+)
+
 data class ContentReport(
     val id: String = "",
     val targetType: String = TYPE_CHAT,

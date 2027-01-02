@@ -35,6 +35,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.AppTab
 import com.example.data.OrderPreferences
 import com.example.data.SupabaseRepository
+import com.example.notifications.CommunityNotificationHelper
 import com.example.ui.screens.GuestAccountScreen
 import com.example.ui.screens.GuestDirectoryScreen
 import com.example.ui.screens.GuestHomeScreen
@@ -67,6 +69,15 @@ class MainActivity : ComponentActivity() {
             val preferences = remember { OrderPreferences(context.applicationContext) }
             val supabaseRepository = remember { SupabaseRepository() }
             var themeMode by remember { mutableStateOf(preferences.getThemeMode()) }
+
+            LaunchedEffect(Unit) {
+                CommunityNotificationHelper.ensureChannel(context.applicationContext)
+                if (preferences.isNotificationsEnabled() &&
+                    CommunityNotificationHelper.hasNotificationPermission(context.applicationContext)
+                ) {
+                    CommunityNotificationHelper.scheduleBackgroundChecks(context.applicationContext)
+                }
+            }
 
             ReformedKnightsTheme(themeMode = themeMode) {
                 ReformedKnightsApp(
@@ -204,6 +215,7 @@ private fun ReformedKnightsApp(
 
                                 AppTab.ARTICLES -> SupabaseArticlesScreen(
                                     repository = repository,
+                                    preferences = preferences,
                                     onMessage = onMessage,
                                     contentPadding = contentPadding,
                                 )
@@ -225,6 +237,7 @@ private fun ReformedKnightsApp(
                                     onSelectTheme = onSelectTheme,
                                     onOpenWhoWeAre = { showWhoWeAre = true },
                                     onOpenAdminPortal = { showAdminPortal = true },
+                                    preferences = preferences,
                                     onMessage = onMessage,
                                     contentPadding = contentPadding,
                                 )

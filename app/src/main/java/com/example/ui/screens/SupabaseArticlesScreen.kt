@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.ArticleCategory
 import com.example.data.ContentReport
+import com.example.data.OrderPreferences
 import com.example.data.OrgContent
 import com.example.data.SupabaseArticle
 import com.example.data.SupabaseRepository
@@ -80,6 +81,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SupabaseArticlesScreen(
     repository: SupabaseRepository,
+    preferences: OrderPreferences? = null,
     onMessage: (String) -> Unit,
     contentPadding: PaddingValues,
 ) {
@@ -107,7 +109,10 @@ fun SupabaseArticlesScreen(
             isLoading = true
             loadError = null
             repository.fetchPublishedArticles()
-                .onSuccess { articles = it }
+                .onSuccess { list ->
+                    articles = list
+                    list.firstOrNull()?.id?.let { preferences?.setLastSeenArticleId(it) }
+                }
                 .onFailure { loadError = it.message ?: "Could not load articles." }
             isLoading = false
         }

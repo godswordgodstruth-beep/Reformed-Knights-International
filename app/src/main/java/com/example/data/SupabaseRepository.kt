@@ -226,6 +226,74 @@ class SupabaseRepository {
     }
 
     // ---------------------------------------------------------
+    // Live Typing Indicator (ephemeral, fails silently)
+    // ---------------------------------------------------------
+    suspend fun setTyping(senderTag: String, senderName: String) {
+        if (!SupabaseConfig.isConfigured) return
+        val cleanTag = senderTag.trim().take(16)
+        val cleanName = senderName.trim().take(40)
+        if (cleanTag.length < 2 || cleanName.length < 2) return
+        runCatching {
+            val nowIso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply {
+                timeZone = java.util.TimeZone.getTimeZone("UTC")
+            }.format(java.util.Date())
+            val payload = JSONObject().apply {
+                put("sender_tag", cleanTag)
+                put("sender_name", cleanName)
+                put("updated_at", nowIso)
+            }.toString()
+            val url = buildRestUrl("chat_typing", listOf("on_conflict" to "sender_tag"))
+            val request = baseHeaders()
+                .header("Prefer", "resolution=merge-duplicates,return=minimal")
+                .url(url)
+                .post(payload.toRequestBody(jsonMediaType))
+                .build()
+            executeString(request)
+        }
+    }
+
+    suspend fun clearTyping(senderTag: String) {
+        if (!SupabaseConfig.isConfigured) return
+        val cleanTag = senderTag.trim().take(16)
+        if (cleanTag.length < 2) return
+        runCatching {
+            val url = buildRestUrl("chat_typing", listOf("sender_tag" to "eq.$cleanTag"))
+            val request = baseHeaders().url(url).delete().build()
+            executeString(request)
+        }
+    }
+
+    suspend fun fetchActiveTypers(excludeTag: String): List<TypingEntry> {
+        if (!SupabaseConfig.isConfigured) return emptyList()
+        return runCatching {
+            val cutoffIso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply {
+                timeZone = java.util.TimeZone.getTimeZone("UTC")
+            }.format(java.util.Date(System.currentTimeMillis() - 8_000L))
+            val params = mutableListOf(
+                "select" to "sender_tag,sender_name,updated_at",
+                "updated_at" to "gte.$cutoffIso",
+                "limit" to "10",
+            )
+            if (excludeTag.isNotBlank()) {
+                params.add("sender_tag" to "neq.$excludeTag")
+            }
+            val request = baseHeaders().url(buildRestUrl("chat_typing", params)).get().build()
+            val raw = executeString(request).getOrThrow()
+            val arr = JSONArray(raw)
+            buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val tag = o.optString("sender_tag")
+                    val name = o.optString("sender_name")
+                    if (tag.isNotBlank() && name.isNotBlank()) {
+                        add(TypingEntry(tag, name, o.optString("updated_at")))
+                    }
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    // ---------------------------------------------------------
     // Admin Auth (Supabase Email + Password) & Verification
     // ---------------------------------------------------------
     suspend fun signInAdmin(email: String, password: String): Result<SupabaseAdminSession> {

@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +32,9 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.AlertDialog
@@ -43,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -53,13 +61,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.ChatMessage
 import com.example.data.ContentReport
 import com.example.data.OrderPreferences
 import com.example.data.SupabaseRepository
+import com.example.data.TypingEntry
+import com.example.notifications.CommunityNotificationHelper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -71,6 +83,7 @@ fun SupabaseChatScreen(
     onMessage: (String) -> Unit,
     contentPadding: PaddingValues,
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val adminSession by repository.adminSession.collectAsState()
@@ -81,17 +94,54 @@ fun SupabaseChatScreen(
     var blockedTags by remember { mutableStateOf(preferences.getBlockedTags()) }
     var showNicknameDialog by remember { mutableStateOf(false) }
 
+    var alertsEnabled by remember {
+        mutableStateOf(
+            preferences.isNotificationsEnabled() &&
+                CommunityNotificationHelper.hasNotificationPermission(context),
+        )
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            preferences.setNotificationsEnabled(true)
+            CommunityNotificationHelper.scheduleBackgroundChecks(context)
+            alertsEnabled = true
+            onMessage("Alerts enabled! You'll be notified about new messages and articles.")
+        } else {
+            preferences.setNotificationsEnabled(false)
+            alertsEnabled = false
+            onMessage("Notification permission denied. You can enable it anytime in phone settings.")
+        }
+    }
+
     var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
+    var activeTypers by remember { mutableStateOf<List<TypingEntry>>(emptyList()) }
     var isLoading by remember { mutableStateOf(repository.isConfigured) }
     var loadError by remember { mutableStateOf<String?>(null) }
 
     var draft by remember { mutableStateOf("") }
     var isSending by remember { mutableStateOf(false) }
     var lastSentMs by remember { mutableLongStateOf(0L) }
+    var lastTypingPingMs by remember { mutableLongStateOf(0L) }
     var reportingMessage by remember { mutableStateOf<ChatMessage?>(null) }
 
     val visibleMessages = remember(messages, blockedTags) {
         messages.filter { msg -> msg.senderTag.isBlank() || msg.senderTag !in blockedTags }
+    }
+
+    val visibleTypers = remember(activeTypers, blockedTags, senderTag) {
+        activeTypers.filter { t -> t.senderTag != senderTag && t.senderTag !in blockedTags }
+    }
+
+    val typingText = remember(visibleTypers) {
+        when (visibleTypers.size) {
+            0 -> ""
+            1 -> "${visibleTypers[0].senderName} is typing…"
+            2 -> "${visibleTypers[0].senderName} and ${visibleTypers[1].senderName} are typing…"
+            else -> "${visibleTypers[0].senderName} and ${visibleTypers.size - 1} others are typing…"
+        }
     }
 
     suspend fun fetchLatest(scrollIfNew: Boolean) {
@@ -103,6 +153,7 @@ fun SupabaseChatScreen(
         repository.fetchChatMessages()
             .onSuccess { list ->
                 messages = list
+                list.lastOrNull()?.id?.let { preferences.setLastSeenChatId(it) }
                 loadError = null
                 if (scrollIfNew && list.size > previousCount && list.isNotEmpty()) {
                     listState.animateScrollToItem((list.size - 1).coerceAtLeast(0))
@@ -113,7 +164,14 @@ fun SupabaseChatScreen(
                     loadError = it.message ?: "Could not load chat messages."
                 }
             }
+        activeTypers = repository.fetchActiveTypers(excludeTag = senderTag)
         isLoading = false
+    }
+
+    DisposableEffect(senderTag) {
+        onDispose {
+            scope.launch { repository.clearTyping(senderTag) }
+        }
     }
 
     LaunchedEffect(repository.isConfigured) {
@@ -123,7 +181,7 @@ fun SupabaseChatScreen(
         }
         fetchLatest(scrollIfNew = true)
         while (isActive) {
-            delay(4_000L)
+            delay(3_000L)
             fetchLatest(scrollIfNew = true)
         }
     }
@@ -152,14 +210,14 @@ fun SupabaseChatScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Forum,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(26.dp),
+                        modifier = Modifier.size(24.dp),
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -170,12 +228,48 @@ fun SupabaseChatScreen(
                         )
                         Text(
                             text = if (nickname.isBlank()) {
-                                "Open fellowship chat · No sign-in required"
+                                "No sign-in required"
                             } else {
                                 "Chatting as $nickname" + if (isAdmin) " (Admin)" else ""
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            if (alertsEnabled) {
+                                preferences.setNotificationsEnabled(false)
+                                CommunityNotificationHelper.cancelBackgroundChecks(context)
+                                alertsEnabled = false
+                                onMessage("Background alerts turned off.")
+                            } else {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                    !CommunityNotificationHelper.hasNotificationPermission(context)
+                                ) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    preferences.setNotificationsEnabled(true)
+                                    CommunityNotificationHelper.scheduleBackgroundChecks(context)
+                                    alertsEnabled = true
+                                    onMessage("Alerts enabled! You'll be notified about new messages and articles.")
+                                }
+                            }
+                        },
+                        modifier = Modifier.testTag("chat_alerts_toggle_button"),
+                    ) {
+                        Icon(
+                            imageVector = if (alertsEnabled) {
+                                Icons.Rounded.NotificationsActive
+                            } else {
+                                Icons.Outlined.NotificationsOff
+                            },
+                            contentDescription = if (alertsEnabled) "Turn off alerts" else "Turn on alerts",
+                            tint = if (alertsEnabled) {
+                                MaterialTheme.colorScheme.secondary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                         )
                     }
                     if (nickname.isNotBlank()) {
@@ -341,6 +435,31 @@ fun SupabaseChatScreen(
                     }
                 }
 
+                // Live typing indicator bar
+                AnimatedVisibility(visible = typingText.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .testTag("chat_typing_indicator"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(12.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
+                        Text(
+                            text = typingText,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontStyle = FontStyle.Italic,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
                 // Composer bar
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
@@ -381,7 +500,19 @@ fun SupabaseChatScreen(
                         ) {
                             OutlinedTextField(
                                 value = draft,
-                                onValueChange = { if (it.length <= 500) draft = it },
+                                onValueChange = { updated ->
+                                    if (updated.length <= 500) {
+                                        draft = updated
+                                        val now = System.currentTimeMillis()
+                                        if (updated.isBlank()) {
+                                            lastTypingPingMs = 0L
+                                            scope.launch { repository.clearTyping(senderTag) }
+                                        } else if (now - lastTypingPingMs >= 2_500L) {
+                                            lastTypingPingMs = now
+                                            scope.launch { repository.setTyping(senderTag, nickname) }
+                                        }
+                                    }
+                                },
                                 placeholder = { Text("Write a message...") },
                                 maxLines = 4,
                                 modifier = Modifier
@@ -399,6 +530,8 @@ fun SupabaseChatScreen(
                                     if (textToSend.isEmpty() || isSending) return@Button
                                     scope.launch {
                                         isSending = true
+                                        repository.clearTyping(senderTag)
+                                        lastTypingPingMs = 0L
                                         repository.sendChatMessage(
                                             senderName = nickname,
                                             senderTag = senderTag,

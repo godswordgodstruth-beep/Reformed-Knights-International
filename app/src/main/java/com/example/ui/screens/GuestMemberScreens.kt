@@ -1,8 +1,12 @@
 package com.example.ui.screens
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -51,6 +55,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -75,7 +80,9 @@ import com.example.R
 import com.example.data.ArticleCategory
 import com.example.data.CoreValueItem
 import com.example.data.FaqItem
+import com.example.data.OrderPreferences
 import com.example.data.OrgContent
+import com.example.notifications.CommunityNotificationHelper
 import com.example.ui.components.ContactActionsRow
 import com.example.ui.components.DrawableBannerImage
 import com.example.ui.components.HeraldicDivider
@@ -766,11 +773,32 @@ fun GuestAccountScreen(
     onSelectTheme: (ThemeMode) -> Unit,
     onOpenWhoWeAre: () -> Unit,
     onOpenAdminPortal: () -> Unit,
+    preferences: OrderPreferences? = null,
     onMessage: (String) -> Unit,
     contentPadding: PaddingValues,
 ) {
     val context = LocalContext.current
     var expandedFaqId by remember { mutableStateOf<String?>(OrgContent.faqItems.firstOrNull()?.id) }
+    var alertsEnabled by remember {
+        mutableStateOf(
+            (preferences?.isNotificationsEnabled() == true) &&
+                CommunityNotificationHelper.hasNotificationPermission(context),
+        )
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            preferences?.setNotificationsEnabled(true)
+            CommunityNotificationHelper.scheduleBackgroundChecks(context)
+            alertsEnabled = true
+            onMessage("Alerts enabled! You'll be notified of new chat messages and articles.")
+        } else {
+            preferences?.setNotificationsEnabled(false)
+            alertsEnabled = false
+            onMessage("Notification permission denied. You can enable it anytime in phone settings.")
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -944,6 +972,62 @@ fun GuestAccountScreen(
                                 Text("Approve guest articles, publish posts, and moderate chat", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+
+            if (preferences != null) {
+                item(key = "notifications_card") {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Background Alerts",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = "Check about every 15 min when off the app for new chat messages and published articles.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = alertsEnabled,
+                                onCheckedChange = { wantOn ->
+                                    if (!wantOn) {
+                                        preferences.setNotificationsEnabled(false)
+                                        CommunityNotificationHelper.cancelBackgroundChecks(context)
+                                        alertsEnabled = false
+                                        onMessage("Background alerts turned off.")
+                                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                        !CommunityNotificationHelper.hasNotificationPermission(context)
+                                    ) {
+                                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        preferences.setNotificationsEnabled(true)
+                                        CommunityNotificationHelper.scheduleBackgroundChecks(context)
+                                        alertsEnabled = true
+                                        onMessage("Alerts enabled!")
+                                    }
+                                },
+                                modifier = Modifier.testTag("info_alerts_switch"),
+                            )
                         }
                     }
                 }
