@@ -165,7 +165,6 @@
   <nav class="tabs" aria-label="Primary navigation">
     <button data-tab="home" class="active">Home</button>
     <button data-tab="articles">Articles</button>
-    <button data-tab="chat">Chat</button>
     <button data-tab="info">Info</button>
   </nav>
 
@@ -175,7 +174,7 @@
     // NEVER paste your Secret key (sb_secret_...) here!
     // =========================================================================
     const SUPABASE_URL = "https://zozeeoxhqpntlpogvhtq.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_8rf2ftlcuVKZeo34bfhkRA_y_c7xvzq ";
+    const SUPABASE_ANON_KEY = "sb_publishable_8rf2ftlcuVKZeo34bfhkRA_y_c7xvzq";
 
     const ORG_EMAIL = "Reformedknightsnational@gmail.com";
     const ORG_PHONE = "4233808353";
@@ -190,27 +189,11 @@
       articleSearch: "",
       writingArticle: false,
       readingArticle: null,
-      chatMessages: [],
-      typers: [],
-      chatDraft: "",
-      nickname: localStorage.getItem("rk_nickname") || "",
-      tag: localStorage.getItem("rk_tag") || makeTag(),
-      blocked: new Set(JSON.parse(localStorage.getItem("rk_blocked") || "[]")),
       adminSession: null, // in-memory only
       adminArticles: [],
       adminReports: [],
       showAdmin: false,
-      lastTypingPing: 0,
-      chatTimer: null,
     };
-    localStorage.setItem("rk_tag", state.tag);
-
-    function makeTag() {
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      let out = "";
-      for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
-      return out;
-    }
 
     function isConfigured() {
       return SUPABASE_URL.startsWith("https://") &&
@@ -335,11 +318,6 @@
       const d = new Date(iso);
       return isNaN(d) ? "Recent" : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
     }
-    function fmtTime(iso) {
-      if (!iso) return "";
-      const d = new Date(iso);
-      return isNaN(d) ? "" : d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-    }
 
     function setupNotice() {
       return el("div", { class: "card card-gold" }, [
@@ -356,40 +334,13 @@
       } catch (e) { toast(e.message); }
     }
 
-    async function loadChat() {
-      if (!isConfigured()) return;
-      try {
-        state.chatMessages = await api("/rest/v1/chat_messages?select=id,sender_name,sender_tag,body,is_admin,created_at&order=created_at.asc&limit=120");
-        const cutoff = new Date(Date.now() - 8000).toISOString();
-        const t = await api("/rest/v1/chat_typing?select=sender_tag,sender_name&updated_at=gte." + encodeURIComponent(cutoff) + "&sender_tag=neq." + encodeURIComponent(state.tag));
-        state.typers = (t || []).filter(x => !state.blocked.has(x.sender_tag));
-        if (state.tab === "chat" && document.activeElement?.id !== "chat-input") render();
-        else updateTypingLine();
-      } catch (_) {}
-    }
-
-    function updateTypingLine() {
-      const tEl = document.getElementById("typing-line");
-      if (!tEl) return;
-      const n = state.typers.map(x => x.sender_name);
-      tEl.textContent = n.length === 0 ? "" :
-        n.length === 1 ? n[0] + " is typing…" :
-        n.length === 2 ? n[0] + " and " + n[1] + " are typing…" :
-        n[0] + " and " + (n.length - 1) + " others are typing…";
-    }
-
     function setTab(tab) {
       state.tab = tab;
       state.showAdmin = false;
       state.readingArticle = null;
-      clearInterval(state.chatTimer);
       document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       render();
       if (tab === "articles") loadArticles();
-      if (tab === "chat") {
-        loadChat();
-        state.chatTimer = setInterval(loadChat, 3000);
-      }
     }
 
     function renderHome(root) {
@@ -408,11 +359,10 @@
         el("p", { class: "muted", text: "In Safari, tap the Share icon (square with arrow) and choose “Add to Home Screen” to save Reformed Knights like an app." }),
       ]));
       root.appendChild(el("div", { class: "card" }, [
-        el("h3", { text: "Read Articles & Join Chat" }),
-        el("p", { class: "muted", text: "No sign-in required. Read published articles, submit drafts for admin review, and chat with links, videos, and GIFs." }),
+        el("h3", { text: "Read & Share Articles" }),
+        el("p", { class: "muted", text: "No sign-in required. Read published articles and submit drafts for admin review." }),
         el("div", { class: "row" }, [
           el("button", { class: "btn", text: "Open Articles", onclick: () => setTab("articles") }),
-          el("button", { class: "btn btn-gold", text: "Open Chat", onclick: () => setTab("chat") }),
         ]),
       ]));
       const values = [
@@ -535,129 +485,6 @@
           el("div", { style: "margin-top:6px;font-size:12px;font-weight:600;color:var(--navy);", text: "By " + a.author_name }),
         ]));
       }
-    }
-
-    function renderChat(root) {
-      if (!isConfigured()) { root.appendChild(setupNotice()); return; }
-
-      const card = el("div", { class: "card" }, [
-        el("div", { class: "row between" }, [
-          el("h2", { text: "Community Chat" }),
-          el("button", {
-            class: "btn btn-outline btn-sm",
-            text: state.nickname ? "Name: " + state.nickname : "Pick Name",
-            onclick: () => {
-              const n = prompt("Enter your display name:", state.nickname);
-              if (n && n.trim().length >= 2) {
-                state.nickname = n.trim().slice(0, 40);
-                localStorage.setItem("rk_nickname", state.nickname);
-                render();
-              }
-            },
-          }),
-        ]),
-      ]);
-
-      const listEl = el("div", { class: "chat-list", id: "chat-list" });
-      const visible = state.chatMessages.filter(m => !state.blocked.has(m.sender_tag));
-      if (!visible.length) listEl.appendChild(el("div", { class: "muted", text: "Start the conversation below!" }));
-      for (const m of visible) {
-        const mine = m.sender_tag === state.tag;
-        const b = el("div", { class: "bubble" + (m.is_admin ? " admin" : mine ? " mine" : "") }, [
-          el("div", { class: "bubble-meta" }, [
-            el("strong", { text: m.sender_name + (m.is_admin ? " ✓" : "") }),
-            el("span", { text: fmtTime(m.created_at) }),
-            !mine ? el("button", {
-              class: "btn-sm", style: "background:none;border:none;color:var(--muted);cursor:pointer;padding:0;",
-              text: "Report",
-              onclick: async () => {
-                const reason = prompt("Reason for reporting this message?");
-                if (!reason || reason.trim().length < 3) return;
-                try {
-                  await api("/rest/v1/content_reports", { method: "POST", body: JSON.stringify({ target_type: "chat", target_id: m.id, reason: reason.trim() }) });
-                  toast("Report sent.");
-                } catch (e) { toast(e.message); }
-              },
-            }) : null,
-            (!mine && m.sender_tag) ? el("button", {
-              class: "btn-sm", style: "background:none;border:none;color:var(--muted);cursor:pointer;padding:0;",
-              text: "Block",
-              onclick: () => {
-                state.blocked.add(m.sender_tag);
-                localStorage.setItem("rk_blocked", JSON.stringify([...state.blocked]));
-                render();
-              },
-            }) : null,
-            state.adminSession?.isAdmin ? el("button", {
-              class: "btn-sm", style: "background:none;border:none;color:var(--danger);cursor:pointer;padding:0;",
-              text: "Delete",
-              onclick: async () => {
-                try {
-                  await api("/rest/v1/chat_messages?id=eq." + encodeURIComponent(m.id), { method: "DELETE", token: state.adminSession.token });
-                  loadChat();
-                } catch (e) { toast(e.message); }
-              },
-            }) : null,
-          ]),
-          el("div", { class: "bubble-body", text: m.body }),
-        ]);
-        const media = buildMediaNodes(m.body);
-        if (media) b.appendChild(media);
-        listEl.appendChild(b);
-      }
-      card.appendChild(listEl);
-      card.appendChild(el("div", { class: "typing", id: "typing-line" }));
-
-      if (!state.nickname) {
-        card.appendChild(el("div", { class: "muted", text: "Tap Pick Name above to send messages." }));
-      } else {
-        const input = el("input", {
-          id: "chat-input",
-          placeholder: "Write a message or paste a link/video/GIF…",
-          value: state.chatDraft,
-        });
-        input.addEventListener("input", () => {
-          state.chatDraft = input.value;
-          const now = Date.now();
-          if (state.chatDraft.trim() && now - state.lastTypingPing > 2500) {
-            state.lastTypingPing = now;
-            api("/rest/v1/chat_typing?on_conflict=sender_tag", {
-              method: "POST",
-              extraHeaders: { Prefer: "resolution=merge-duplicates,return=minimal" },
-              body: JSON.stringify({ sender_tag: state.tag, sender_name: state.nickname, updated_at: new Date().toISOString() }),
-            }).catch(() => {});
-          }
-        });
-        card.appendChild(el("div", { class: "row", style: "margin-top:8px;flex-wrap:nowrap;" }, [
-          input,
-          el("button", {
-            class: "btn",
-            text: "Send",
-            onclick: async () => {
-              const txt = state.chatDraft.trim();
-              if (!txt) return;
-              try {
-                await api("/rest/v1/chat_messages", {
-                  method: "POST",
-                  token: state.adminSession?.isAdmin ? state.adminSession.token : null,
-                  body: JSON.stringify({
-                    sender_name: state.nickname,
-                    sender_tag: state.tag,
-                    body: txt,
-                    is_admin: !!state.adminSession?.isAdmin,
-                  }),
-                });
-                state.chatDraft = "";
-                api("/rest/v1/chat_typing?sender_tag=eq." + encodeURIComponent(state.tag), { method: "DELETE" }).catch(() => {});
-                loadChat();
-              } catch (e) { toast(e.message); }
-            },
-          }),
-        ]));
-      }
-      root.appendChild(card);
-      updateTypingLine();
-      setTimeout(() => { listEl.scrollTop = listEl.scrollHeight; }, 0);
     }
 
     async function loadAdminData() {
@@ -797,7 +624,7 @@
       ]));
       const faqs = [
         ["What is Reformed Knights about?", "A Christian community carrying the truth and love of Christ into everyday life — serving families and choosing reform over revenge."],
-        ["Do I need an account?", "No. Guests read articles, submit drafts for review, and chat with zero login."],
+        ["Do I need an account?", "No. Guests can read articles and submit drafts for review with zero login."],
         ["How do I save this on iPhone?", "In Safari, tap Share → Add to Home Screen."],
       ];
       const fCard = el("div", { class: "card" }, [el("h3", { text: "Questions" })]);
@@ -813,7 +640,6 @@
       root.replaceChildren();
       if (state.tab === "home") renderHome(root);
       else if (state.tab === "articles") renderArticles(root);
-      else if (state.tab === "chat") renderChat(root);
       else renderInfo(root);
     }
 
