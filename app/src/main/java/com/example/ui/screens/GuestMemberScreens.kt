@@ -220,8 +220,8 @@ fun GuestHomeScreen(
                         )
                         GuestQuickLinkCard(
                             icon = Icons.Rounded.Create,
-                            title = "Write Article",
-                            subtitle = "Submit as a guest",
+                            title = "Articles",
+                            subtitle = "Read & submit drafts",
                             onClick = onOpenArticles,
                             modifier = Modifier
                                 .weight(1f)
@@ -287,13 +287,13 @@ fun GuestHomeScreen(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Write an Article",
+                                text = "Read & Write Articles",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
-                                text = "Draft it right here and email it to leadership to post.",
+                                text = "Read live posts or submit a draft for admin review — no sign-in needed.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -941,7 +941,7 @@ fun GuestAccountScreen(
                             Icon(Icons.Rounded.AdminPanelSettings, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("Admin Portal", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                Text("Sign in to publish and review guest articles", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Approve guest articles, publish posts, and moderate chat", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

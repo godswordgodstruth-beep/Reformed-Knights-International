@@ -10,6 +10,7 @@
     <!-- Navigation Tabs -->
     <string name="tab_home">Home</string>
     <string name="tab_articles">Articles</string>
+    <string name="tab_chat">Chat</string>
     <string name="tab_directory">Directory</string>
     <string name="tab_account">Info</string>
 

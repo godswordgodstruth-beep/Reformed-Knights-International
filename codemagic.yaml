@@ -40,6 +40,16 @@ workflows:
           fi
           echo "Signing keystore SHA-1 fingerprint:"
           keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep "SHA1:" || true
+      - name: Prepare Supabase config
+        script: |
+          if [ -n "${SUPABASE_URL:-}" ] && [ -n "${SUPABASE_ANON_KEY:-}" ]; then
+            printf 'SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env
+            echo "Wrote .env from Codemagic Supabase variables."
+          else
+            echo "ERROR: SUPABASE_URL or SUPABASE_ANON_KEY is missing."
+            echo "Add both in Codemagic Environment Variables under the 'firebase' group before building."
+            exit 1
+          fi
       - name: Build Debug APK
         script: |
           if [ -f ./gradlew ]; then

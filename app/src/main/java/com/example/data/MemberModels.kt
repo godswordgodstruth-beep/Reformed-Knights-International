@@ -10,6 +10,7 @@ import java.util.Locale
 enum class AppTab(val label: String) {
     HOME("Home"),
     ARTICLES("Articles"),
+    CHAT("Chat"),
     DIRECTORY("Directory"),
     ORDER("Info"),
 }
@@ -181,13 +182,18 @@ object OrgContent {
         ),
         FaqItem(
             id = "faq_articles",
-            question = "How do I write and share an article?",
-            answer = "Open the Articles tab, write your article right in the app, and tap Send Article by Email (or copy and text it). Leadership will review and post it for everyone.",
+            question = "How do I read or submit an article?",
+            answer = "Open the Articles tab to read all published articles live — no sign-in needed. Tap Write Article to send your draft straight into the Admin review queue.",
+        ),
+        FaqItem(
+            id = "faq_chat",
+            question = "How does Community Chat work?",
+            answer = "Open the Chat tab, pick a display name, and join the conversation right away. You can report inappropriate messages or block a sender on your device at any time.",
         ),
         FaqItem(
             id = "faq_privacy",
-            question = "Do I need to create an account or share private info?",
-            answer = "No. You never have to sign in or create an account to use this app. Only the details you choose to email or text are shared with leadership.",
+            question = "Do I need to create an account to use the app?",
+            answer = "No. Guests can read published articles, submit drafts for review, and chat without creating an account. Only admins sign in to approve and moderate content.",
         ),
     )
 
